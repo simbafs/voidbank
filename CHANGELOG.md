@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.11.2]
+### Added
+- GitHub Actions release workflow: push a `v*` tag to build and publish the .jar automatically
+- Traditional Chinese (`zh-TW`) documentation site under `docs/zh/`
+
+### Changed
+- Crafting recipe display in docs: replaced `<pre>` block with 3×3 grid table
+- Documentation corrections: penalty trigger description, early repayment formula, cost cap
+
 ## [1.11.1]
 ### Fixed
 - Confirmation dialogs now use the item's actual max stack size (via `ItemStack.getMaxStackSize()`) for "stacks + remainder" formatting. Non-stackable items (swords, tools) show only the total count.
