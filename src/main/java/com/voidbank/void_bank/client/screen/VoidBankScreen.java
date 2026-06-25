@@ -1,7 +1,7 @@
 package com.voidbank.void_bank.client.screen;
 
 import com.voidbank.void_bank.VoidBank;
-import com.voidbank.void_bank.attachment.ModAttachments;
+import com.voidbank.void_bank.VoidBankPlatform;
 import com.voidbank.void_bank.bank.DifficultyScorer;
 import com.voidbank.void_bank.bank.InterestCalculator;
 import com.voidbank.void_bank.bank.SurvivalDetector;
@@ -12,7 +12,7 @@ import com.voidbank.void_bank.client.util.FormatUtil;
 import com.voidbank.void_bank.client.widget.OverlayWidget;
 import com.voidbank.void_bank.data.DenylistConfig;
 import com.voidbank.void_bank.data.LoanRecord;
-import com.voidbank.void_bank.data.VoidBankConfig;
+import com.voidbank.void_bank.data.IVoidBankConfig;
 import com.voidbank.void_bank.network.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,7 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
+
 import org.lwjgl.glfw.GLFW;
 
 import java.util.*;
@@ -52,7 +52,7 @@ public class VoidBankScreen extends Screen {
     private ItemStack analysisTarget = ItemStack.EMPTY;
     private double selectedDS;
     private int borrowQuantity = 1, borrowMax;
-    private int borrowDays = VoidBankConfig.INSTANCE.defaultBorrowDays.get();
+    private int borrowDays = VoidBankPlatform.getConfig().getDefaultBorrowDays();
     private long gameTime;
 
     private List<LoanRecord> currentLoans = new ArrayList<>();
@@ -96,7 +96,7 @@ public class VoidBankScreen extends Screen {
         gameTime = mc.level != null ? mc.level.getGameTime() : 0;
         this.addRenderableWidget(Button.builder(Component.literal(t("gui.void_bank.close")), btn -> onClose())
                 .pos(leftPos + WIDTH - 22, topPos + 2).size(14, 12).build());
-        PacketDistributor.sendToServer(new RequestPlayerDebtSyncPacket());
+        VoidBankPlatform.sendToServer(new RequestPlayerDebtSyncPacket());
         switch (currentTab) {
             case DEBTS -> buildDebtsTab();
             case BORROW -> buildBorrowTab();
@@ -113,7 +113,7 @@ public class VoidBankScreen extends Screen {
         showConfirm = false; confirmCallback = null; confirmCallback2 = null;
         sliderDragging = false; pressedWidget = -1;
         if (tab == Tab.DEBUG) { debugSnapshots.clear(); debugLoading = true; debugNoPerms = false;
-            PacketDistributor.sendToServer(new RequestAllDebtsPacket()); }
+            VoidBankPlatform.sendToServer(new RequestAllDebtsPacket()); }
         if (tab != Tab.BORROW) { selectedItem = ItemStack.EMPTY; selectedDS = 0; isAnalyzing = false; }
         rebuildWidgets();
     }
@@ -123,7 +123,7 @@ public class VoidBankScreen extends Screen {
     private void buildDebtsTab() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        currentLoans = new ArrayList<>(mc.player.getData(ModAttachments.PLAYER_DEBT).getLoans());
+        currentLoans = new ArrayList<>(VoidBankPlatform.getDebtData(mc.player).getLoans());
         if (showExtensionOverlay && extendingLoanIndex >= 0 && extendingLoanIndex < currentLoans.size()) {
             buildExtensionOverlay(); return;
         }
@@ -189,7 +189,7 @@ public class VoidBankScreen extends Screen {
 
     private void updateSearchResults() {
         String q = lastQuery.toLowerCase().trim();
-        if (q.length() < VoidBankConfig.INSTANCE.minSearchChars.get()) { if (q.isEmpty()) populateBorrowHistory(); else displayedItems.clear(); return; }
+        if (q.length() < VoidBankPlatform.getConfig().getMinSearchChars()) { if (q.isEmpty()) populateBorrowHistory(); else displayedItems.clear(); return; }
         long start = System.currentTimeMillis();
         record S(ItemStack s, int sc) {}
         List<S> sc = new ArrayList<>();
@@ -215,7 +215,7 @@ public class VoidBankScreen extends Screen {
     private void populateBorrowHistory() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) { displayedItems.clear(); return; }
-        var history = mc.player.getData(ModAttachments.PLAYER_DEBT).getBorrowHistory();
+        var history = VoidBankPlatform.getDebtData(mc.player).getBorrowHistory();
         displayedItems = new ArrayList<>();
         for (ResourceLocation id : history) {
             var item = BuiltInRegistries.ITEM.get(id);
@@ -256,7 +256,7 @@ public class VoidBankScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         int amount = Mth.clamp(borrowQuantity, 1, borrowMax);
-        PacketDistributor.sendToServer(new BorrowItemPacket(
+        VoidBankPlatform.sendToServer(new BorrowItemPacket(
                 BuiltInRegistries.ITEM.getKey(selectedItem.getItem()), amount, borrowDays));
         statusText = t("gui.void_bank.borrowed_status", FormatUtil.formatItemCount(amount, selectedItem.getItem()), selectedItem.getHoverName().getString());
         lastQuery = ""; displayedItems.clear();
@@ -298,9 +298,9 @@ public class VoidBankScreen extends Screen {
 
     private void updateQtySlider(double mx) { borrowQuantity = snapQty(fractionToQty((float)Mth.clamp((mx - qtySliderX1) / (qtySliderX2 - qtySliderX1), 0, 1))); }
 
-    private float durToFraction(int d) { int m=VoidBankConfig.INSTANCE.maxBorrowDays.get(); return (float)(d-1)/(m-1); }
-    private int fractionToDur(float f) { int m=VoidBankConfig.INSTANCE.maxBorrowDays.get(); return Mth.clamp(Math.round(f*(m-1))+1, 1, m); }
-    private float[] durTicks() { int m=VoidBankConfig.INSTANCE.maxBorrowDays.get(); float[] t=new float[m/7]; for (int i=0;i<t.length;i++) t[i]=(float)((i+1)*7-1)/(m-1); return t; }
+    private float durToFraction(int d) { int m=VoidBankPlatform.getConfig().getMaxBorrowDays(); return (float)(d-1)/(m-1); }
+    private int fractionToDur(float f) { int m=VoidBankPlatform.getConfig().getMaxBorrowDays(); return Mth.clamp(Math.round(f*(m-1))+1, 1, m); }
+    private float[] durTicks() { int m=VoidBankPlatform.getConfig().getMaxBorrowDays(); float[] t=new float[m/7]; for (int i=0;i<t.length;i++) t[i]=(float)((i+1)*7-1)/(m-1); return t; }
 
     // ═══ TICK ═══════════════════════════════════════════════════
 
@@ -413,7 +413,7 @@ public class VoidBankScreen extends Screen {
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && currentTab == Tab.DEBTS) {
-            var dd = mc.player.getData(ModAttachments.PLAYER_DEBT);
+            var dd = VoidBankPlatform.getDebtData(mc.player);
             if (dd.hasPenalty()) {
                 int pc = switch (dd.getPenaltyLevel()) {
                     case 1 -> CreateColors.PENALTY_LIGHT;
@@ -656,7 +656,7 @@ public class VoidBankScreen extends Screen {
         int x = leftPos, sy = topPos + CONTENT_Y;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        var history = mc.player.getData(ModAttachments.PLAYER_DEBT).getHistory();
+        var history = VoidBankPlatform.getDebtData(mc.player).getHistory();
         g.drawString(this.font, t("gui.void_bank.history_title"), x + 10, sy, CreateColors.TEXT_ACCENT);
         if (history.isEmpty()) {
             g.drawString(this.font, t("gui.void_bank.history_empty"), x + 10, sy + 14, CreateColors.TEXT_MUTED);
@@ -817,20 +817,20 @@ public class VoidBankScreen extends Screen {
                         // Previous confirmation assumed every loan was repaid as an item count. New durable
                         // repayment requires qualified gear and XP; the server also adds depreciation XP.
                         askConfirm("Repay " + FormatUtil.formatItemCount(l.getCount(), it) + " qualified " + nm + " + at least " + xp + " XP?",
-                                () -> PacketDistributor.sendToServer(new RepayLoanPacket(idx, false)));
+                                () -> VoidBankPlatform.sendToServer(new RepayLoanPacket(idx, false)));
                     } else if (pen > 0) {
                         double ds2 = DifficultyScorer.calculateDS(Minecraft.getInstance().level,
                                 new ItemStack(BuiltInRegistries.ITEM.get(l.getItemId())));
                         int xp = InterestCalculator.getPenaltyXP(ds2, pen);
                         showConfirm = true;
                         confirmMessage = t("gui.void_bank.repay_penalty_confirm", FormatUtil.formatItemCount(due, it), nm, FormatUtil.formatItemCount(due, it), FormatUtil.formatItemCount(pen, it));
-                        confirmCallback = () -> PacketDistributor.sendToServer(new RepayLoanPacket(idx, false));
-                        confirmCallback2 = () -> PacketDistributor.sendToServer(new RepayLoanPacket(idx, true));
+                        confirmCallback = () -> VoidBankPlatform.sendToServer(new RepayLoanPacket(idx, false));
+                        confirmCallback2 = () -> VoidBankPlatform.sendToServer(new RepayLoanPacket(idx, true));
                         confirmButton1Label = t("gui.void_bank.pay_items", FormatUtil.formatItemCount(due + pen, it));
                         confirmButton2Label = t("gui.void_bank.pay_xp", due, xp);
                     } else {
                         askConfirm(t("gui.void_bank.repay_confirm", FormatUtil.formatItemCount(due, it), nm, FormatUtil.formatItemCount(due, it), f0(l.getDailyRate()*100)),
-                                () -> PacketDistributor.sendToServer(new RepayLoanPacket(idx, false)));
+                                () -> VoidBankPlatform.sendToServer(new RepayLoanPacket(idx, false)));
                     }
                     return true;
                 }
@@ -852,7 +852,7 @@ public class VoidBankScreen extends Screen {
                     double estRatio = InterestCalculator.calculateExtraCostRatio(el.getTier(), enr, newTotalElapsed);
                     int estTotal = (int) Math.ceil(el.getCount() * (1.0 + estRatio));
                     var eit = BuiltInRegistries.ITEM.get(el.getItemId());
-                    askConfirm(t("gui.void_bank.extend_confirm_est", (int)eo[0], f0(enr*100), exp, FormatUtil.formatItemCount(estTotal, eit)), () -> { PacketDistributor.sendToServer(new ExtendLoanPacket(extendingLoanIndex, oi)); showExtensionOverlay=false; extendingLoanIndex=-1; rebuildWidgets(); });
+                    askConfirm(t("gui.void_bank.extend_confirm_est", (int)eo[0], f0(enr*100), exp, FormatUtil.formatItemCount(estTotal, eit)), () -> { VoidBankPlatform.sendToServer(new ExtendLoanPacket(extendingLoanIndex, oi)); showExtensionOverlay=false; extendingLoanIndex=-1; rebuildWidgets(); });
                     return true; } }
             int cbx2=x+WIDTH-64, cby2=oy2+opts.length*22+4;
             if (mx>=cbx2&&mx<=cbx2+48&&my>=cby2&&my<=cby2+16) { pressedWidget=W_CANCEL_EXT; showExtensionOverlay=false; extendingLoanIndex=-1; rebuildWidgets(); return true; }

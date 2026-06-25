@@ -1,7 +1,8 @@
 package com.voidbank.void_bank.bank;
 
 import com.voidbank.void_bank.VoidBank;
-import com.voidbank.void_bank.data.VoidBankConfig;
+import com.voidbank.void_bank.data.IVoidBankConfig;
+import com.voidbank.void_bank.VoidBankPlatform;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
@@ -25,22 +26,22 @@ public class DifficultyScorer {
     private static final Map<ResourceLocation, Double> scoreCache = new ConcurrentHashMap<>();
 
     private static Double miningScore(TagKey<Block> tag) {
-        var c = VoidBankConfig.INSTANCE;
-        if (tag == BlockTags.INCORRECT_FOR_WOODEN_TOOL) return c.dsWood.get();
-        if (tag == BlockTags.INCORRECT_FOR_STONE_TOOL) return c.dsStone.get();
-        if (tag == BlockTags.INCORRECT_FOR_IRON_TOOL) return c.dsIron.get();
-        if (tag == BlockTags.INCORRECT_FOR_DIAMOND_TOOL) return c.dsDiamond.get();
-        if (tag == BlockTags.INCORRECT_FOR_NETHERITE_TOOL) return c.dsNetherite.get();
+        var cfg = VoidBankPlatform.getConfig();
+        if (tag == BlockTags.INCORRECT_FOR_WOODEN_TOOL) return cfg.getDsWood();
+        if (tag == BlockTags.INCORRECT_FOR_STONE_TOOL) return cfg.getDsStone();
+        if (tag == BlockTags.INCORRECT_FOR_IRON_TOOL) return cfg.getDsIron();
+        if (tag == BlockTags.INCORRECT_FOR_DIAMOND_TOOL) return cfg.getDsDiamond();
+        if (tag == BlockTags.INCORRECT_FOR_NETHERITE_TOOL) return cfg.getDsNetherite();
         return null;
     }
 
     private static double processingCost(Recipe<?> recipe) {
-        var c = VoidBankConfig.INSTANCE;
-        if (recipe instanceof SmeltingRecipe || recipe instanceof BlastingRecipe) return c.dsSmeltCost.get();
-        if (recipe instanceof SmithingTransformRecipe || recipe instanceof SmithingTrimRecipe) return c.dsSmithCost.get();
-        if (recipe instanceof StonecutterRecipe) return c.dsCutCost.get();
-        if (recipe instanceof CraftingRecipe) return Math.max(0, (recipe.getIngredients().size() - 1) * c.dsCraftMult.get());
-        return c.dsDefault.get();
+        var cfg = VoidBankPlatform.getConfig();
+        if (recipe instanceof SmeltingRecipe || recipe instanceof BlastingRecipe) return cfg.getDsSmeltCost();
+        if (recipe instanceof SmithingTransformRecipe || recipe instanceof SmithingTrimRecipe) return cfg.getDsSmithCost();
+        if (recipe instanceof StonecutterRecipe) return cfg.getDsCutCost();
+        if (recipe instanceof CraftingRecipe) return Math.max(0, (recipe.getIngredients().size() - 1) * cfg.getDsCraftMult());
+        return cfg.getDsDefault();
     }
 
     public static double calculateDS(Level level, ItemStack stack) {
@@ -72,7 +73,7 @@ public class DifficultyScorer {
 
         if (visiting.contains(itemId)) {
             LOG.debug("[DS] cycle detected at: {}", itemId);
-            return VoidBankConfig.INSTANCE.dsCycle.get();
+            return VoidBankPlatform.getConfig().getDsCycle();
         }
 
         visiting.add(itemId);

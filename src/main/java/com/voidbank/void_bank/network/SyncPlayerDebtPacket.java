@@ -1,7 +1,7 @@
 package com.voidbank.void_bank.network;
 
 import com.voidbank.void_bank.VoidBank;
-import com.voidbank.void_bank.attachment.ModAttachments;
+import com.voidbank.void_bank.VoidBankPlatform;
 import com.voidbank.void_bank.client.screen.VoidBankScreen;
 import com.voidbank.void_bank.data.LoanRecord;
 import com.voidbank.void_bank.data.PlayerDebtData;
@@ -12,8 +12,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,36 +32,32 @@ public record SyncPlayerDebtPacket(List<DebtSnapshot> debts, List<ResourceLocati
     @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
     public static void syncToPlayer(ServerPlayer player) {
-        var d = player.getData(ModAttachments.PLAYER_DEBT);
+        var d = VoidBankPlatform.getDebtData(player);
         List<DebtSnapshot> ds = new ArrayList<>();
         for (LoanRecord l : d.getLoans()) ds.add(DebtSnapshot.fromLoan(l));
         List<HistorySnapshot> hs = new ArrayList<>();
         for (PlayerDebtData.HistoryEntry e : d.getHistory())
             hs.add(new HistorySnapshot(e.gameTime(), e.action().name(), e.itemId(),
                     e.count(), e.rate(), e.days(), e.penaltyItems(), e.penaltyWithXP()));
-        PacketDistributor.sendToPlayer(player, new SyncPlayerDebtPacket(ds, new ArrayList<>(d.getBorrowHistory()), hs));
+        VoidBankPlatform.sendToPlayer(player, new SyncPlayerDebtPacket(ds, new ArrayList<>(d.getBorrowHistory()), hs));
     }
 
-    public static void handleClient(SyncPlayerDebtPacket pkt, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            var mc = Minecraft.getInstance();
-            if (mc.player == null) return;
-            var d = mc.player.getData(ModAttachments.PLAYER_DEBT);
-            List<LoanRecord> nl = new ArrayList<>();
-            for (DebtSnapshot s : pkt.debts) nl.add(s.toLoan());
-            d.replaceAllLoans(nl);
-            d.replaceBorrowHistory(pkt.borrowHistory);
-            List<PlayerDebtData.HistoryEntry> nh = new ArrayList<>();
-            for (HistorySnapshot s : pkt.history)
-                nh.add(new PlayerDebtData.HistoryEntry(s.gameTime,
-                        PlayerDebtData.HistoryAction.valueOf(s.action), s.itemId,
-                        s.count, s.rate, s.days, s.penaltyItems, s.penaltyWithXP));
-            d.replaceHistory(nh);
-            if (mc.screen instanceof VoidBankScreen sc) sc.refreshDebts();
-        });
+    public static void handleClient(SyncPlayerDebtPacket pkt) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        var d = VoidBankPlatform.getDebtData(mc.player);
+        List<LoanRecord> nl = new ArrayList<>();
+        for (DebtSnapshot s : pkt.debts) nl.add(s.toLoan());
+        d.replaceAllLoans(nl);
+        d.replaceBorrowHistory(pkt.borrowHistory);
+        List<PlayerDebtData.HistoryEntry> nh = new ArrayList<>();
+        for (HistorySnapshot s : pkt.history)
+            nh.add(new PlayerDebtData.HistoryEntry(s.gameTime,
+                    PlayerDebtData.HistoryAction.valueOf(s.action), s.itemId,
+                    s.count, s.rate, s.days, s.penaltyItems, s.penaltyWithXP));
+        d.replaceHistory(nh);
+        if (mc.screen instanceof VoidBankScreen sc) sc.refreshDebts();
     }
-
-    // ─── History snapshot ─────────────────────────────────────
 
     public record HistorySnapshot(long gameTime, String action, ResourceLocation itemId,
                                    int count, double rate, int days, int penaltyItems, boolean penaltyWithXP) {
@@ -88,8 +82,6 @@ public record SyncPlayerDebtPacket(List<DebtSnapshot> debts, List<ResourceLocati
                     }
                 };
     }
-
-    // ─── Debt snapshot ────────────────────────────────────────
 
     public record DebtSnapshot(ResourceLocation itemId, int count, long borrowGameTime,
                                double dailyRate, double deadlineDays, double extraDays,

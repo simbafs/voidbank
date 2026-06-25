@@ -18,14 +18,15 @@ sourceSets.main.resources {
     exclude("src/generated/**/.cache")
 }
 
-repositories {
-}
-
 base {
     archivesName = mod_id
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    maven { url = "https://maven.architectury.dev/" }
+}
 
 neoForge {
     version = project.neo_version
@@ -75,6 +76,7 @@ configurations {
 }
 
 dependencies {
+    implementation "dev.architectury:architectury-neoforge:${rootProject.architectury_version}"
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

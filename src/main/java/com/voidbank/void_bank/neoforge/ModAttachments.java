@@ -1,4 +1,4 @@
-package com.voidbank.void_bank.attachment;
+package com.voidbank.void_bank.neoforge;
 
 import com.voidbank.void_bank.data.PlayerDebtData;
 import net.neoforged.neoforge.attachment.AttachmentType;

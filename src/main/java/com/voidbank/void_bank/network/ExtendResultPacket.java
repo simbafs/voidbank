@@ -8,7 +8,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record ExtendResultPacket(boolean success, String message) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<ExtendResultPacket> TYPE =
@@ -22,16 +21,12 @@ public record ExtendResultPacket(boolean success, String message) implements Cus
             );
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
-    }
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-    public static void handleClient(ExtendResultPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.screen instanceof VoidBankScreen screen) {
-                screen.receiveExtendResult(packet);
-            }
-        });
+    public static void handleClient(ExtendResultPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof VoidBankScreen screen) {
+            screen.receiveExtendResult(packet);
+        }
     }
 }

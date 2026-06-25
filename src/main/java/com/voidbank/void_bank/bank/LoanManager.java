@@ -3,6 +3,7 @@ package com.voidbank.void_bank.bank;
 import com.voidbank.void_bank.VoidBank;
 import com.voidbank.void_bank.data.LoanRecord;
 import com.voidbank.void_bank.data.PlayerDebtData;
+import com.voidbank.void_bank.VoidBankPlatform;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -156,7 +157,7 @@ public class LoanManager {
         if (item == null) return stacks;
         int maxDamage = Math.max(1, loan.getBorrowMaxDamage() > 0 ? loan.getBorrowMaxDamage() : new ItemStack(item).getMaxDamage());
         int borrowedRemaining = maxDamage - loan.getBorrowDamage();
-        double threshold = com.voidbank.void_bank.data.VoidBankConfig.INSTANCE.durabilityReturnThreshold.get();
+        double threshold = VoidBankPlatform.getConfig().getDurabilityReturnThreshold();
         int minRemaining = (int) Math.ceil(borrowedRemaining * threshold);
         for (var stack : player.getInventory().items) {
             if (stack.getItem() == item && stack.isDamageableItem() && maxDamage - stack.getDamageValue() >= minRemaining) {
@@ -177,7 +178,7 @@ public class LoanManager {
             int damageUsed = Math.max(0, eligibleStacks.get(i).getDamageValue() - loan.getBorrowDamage());
             value += damageUsed / (double) maxDamage;
         }
-        return value * com.voidbank.void_bank.data.VoidBankConfig.INSTANCE.durabilityDepreciationMultiplier.get();
+        return value * VoidBankPlatform.getConfig().getDurabilityDepreciationMultiplier();
     }
 
     private static void removeDurableStacks(List<ItemStack> stacks, int amount) {

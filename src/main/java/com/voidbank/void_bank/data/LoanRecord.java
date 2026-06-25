@@ -4,6 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import com.voidbank.void_bank.bank.InterestCalculator;
+import com.voidbank.void_bank.VoidBankPlatform;
 
 public class LoanRecord {
     private final ResourceLocation itemId;
@@ -77,7 +78,7 @@ public class LoanRecord {
     public int getPenaltyItems(long currentGameTime) {
         double remaining = getDaysLeft(currentGameTime);
         double total = originalDeadlineDays + extraDays;
-        if (remaining <= VoidBankConfig.INSTANCE.penaltyGraceDays.get() || total <= 0) return 0;
+        if (remaining <= VoidBankPlatform.getConfig().getPenaltyGraceDays() || total <= 0) return 0;
         return (int) Math.ceil(count * penaltyBase * remaining / total);
     }
 
@@ -142,10 +143,10 @@ public class LoanRecord {
      * Compares penaltyBase against configured tier rate boundaries.
      */
     private static int inferTierFromPenaltyBase(double penaltyBase) {
-        var c = VoidBankConfig.INSTANCE;
-        double mid13 = (c.baseRateTier1.get() + c.baseRateTier2.get()) / 2.0;
-        double mid24 = (c.baseRateTier2.get() + c.baseRateTier3.get()) / 2.0;
-        double mid34 = (c.baseRateTier3.get() + c.baseRateTier4.get()) / 2.0;
+        var cfg = VoidBankPlatform.getConfig();
+        double mid13 = (cfg.getBaseRateTier1() + cfg.getBaseRateTier2()) / 2.0;
+        double mid24 = (cfg.getBaseRateTier2() + cfg.getBaseRateTier3()) / 2.0;
+        double mid34 = (cfg.getBaseRateTier3() + cfg.getBaseRateTier4()) / 2.0;
         if (penaltyBase < mid13) return 0;
         if (penaltyBase < mid24) return 1;
         if (penaltyBase < mid34) return 2;

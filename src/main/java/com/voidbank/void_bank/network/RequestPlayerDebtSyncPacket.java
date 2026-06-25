@@ -6,12 +6,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/**
- * Client → Server: request the server to sync the player's current debt list.
- * Server responds with SyncPlayerDebtPacket.
- */
 public record RequestPlayerDebtSyncPacket() implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<RequestPlayerDebtSyncPacket> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(VoidBank.MODID, "request_debt_sync"));
@@ -20,15 +15,9 @@ public record RequestPlayerDebtSyncPacket() implements CustomPacketPayload {
             StreamCodec.unit(new RequestPlayerDebtSyncPacket());
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
-    }
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-    public static void handle(RequestPlayerDebtSyncPacket packet, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (context.player() instanceof ServerPlayer player) {
-                SyncPlayerDebtPacket.syncToPlayer(player);
-            }
-        });
+    public static void handle(RequestPlayerDebtSyncPacket packet, ServerPlayer player) {
+        SyncPlayerDebtPacket.syncToPlayer(player);
     }
 }

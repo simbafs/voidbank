@@ -1,7 +1,8 @@
 package com.voidbank.void_bank.bank;
 
 import com.voidbank.void_bank.data.PlayerDebtData;
-import com.voidbank.void_bank.data.VoidBankConfig;
+import com.voidbank.void_bank.data.IVoidBankConfig;
+import com.voidbank.void_bank.VoidBankPlatform;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,10 +18,10 @@ public class PenaltyManager {
     public enum PenaltyLevel { NONE, LIGHT, MEDIUM, HEAVY }
 
     public static PenaltyLevel getPenaltyLevel(double totalDS) {
-        var c = VoidBankConfig.INSTANCE;
-        if (totalDS < c.penLightThresh.get()) return PenaltyLevel.NONE;
-        if (totalDS < c.penMediumThresh.get()) return PenaltyLevel.LIGHT;
-        if (totalDS < c.penHeavyThresh.get()) return PenaltyLevel.MEDIUM;
+        var cfg = VoidBankPlatform.getConfig();
+        if (totalDS < cfg.getPenLightThresh()) return PenaltyLevel.NONE;
+        if (totalDS < cfg.getPenMediumThresh()) return PenaltyLevel.LIGHT;
+        if (totalDS < cfg.getPenHeavyThresh()) return PenaltyLevel.MEDIUM;
         return PenaltyLevel.HEAVY;
     }
 
@@ -34,8 +35,8 @@ public class PenaltyManager {
         debtData.setPenaltyLevel(level.ordinal());
 
         ServerLevel serverLevel = player.serverLevel();
-        var c = VoidBankConfig.INSTANCE;
-        int dur = c.penEffectDuration.get();
+        var cfg = VoidBankPlatform.getConfig();
+        int dur = cfg.getPenEffectDuration();
 
         switch (level) {
             case LIGHT -> {
@@ -47,7 +48,7 @@ public class PenaltyManager {
             case MEDIUM -> {
                 applyEffect(player, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dur, 0, false, false));
                 applyEffect(player, new MobEffectInstance(MobEffects.DIG_SLOWDOWN, dur, 0, false, false));
-                if (player.tickCount % c.penDeleteInterval.get() == 0) {
+                if (player.tickCount % cfg.getPenDeleteInterval() == 0) {
                     int slot = random.nextInt(player.getInventory().items.size());
                     var stack = player.getInventory().items.get(slot);
                     if (!stack.isEmpty()) stack.shrink(1);
@@ -58,10 +59,10 @@ public class PenaltyManager {
                 applyEffect(player, new MobEffectInstance(MobEffects.DIG_SLOWDOWN, dur, 2, false, false));
                 applyEffect(player, new MobEffectInstance(MobEffects.WEAKNESS, dur, 0, false, false));
                 var attr = player.getAttribute(Attributes.MAX_HEALTH);
-                double reduced = c.penMaxHealth.get();
+                double reduced = cfg.getPenMaxHealth();
                 if (attr != null && attr.getBaseValue() > reduced) attr.setBaseValue(reduced);
-                if (player.tickCount % c.penDevastateInterval.get() == 0) {
-                    for (int i = 0; i < c.penDevastateSlots.get(); i++) {
+                if (player.tickCount % cfg.getPenDevastateInterval() == 0) {
+                    for (int i = 0; i < cfg.getPenDevastateSlots(); i++) {
                         int slot = random.nextInt(player.getInventory().items.size());
                         var stack = player.getInventory().items.get(slot);
                         if (!stack.isEmpty()) stack.setCount(0);
