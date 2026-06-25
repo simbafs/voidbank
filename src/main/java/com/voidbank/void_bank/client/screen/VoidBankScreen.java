@@ -8,6 +8,7 @@ import com.voidbank.void_bank.bank.SurvivalDetector;
 import com.voidbank.void_bank.client.theme.CreateColors;
 import com.voidbank.void_bank.client.theme.CreateWidgets;
 import com.voidbank.void_bank.client.util.SmoothScroller;
+import com.voidbank.void_bank.client.util.FormatUtil;
 import com.voidbank.void_bank.client.widget.OverlayWidget;
 import com.voidbank.void_bank.data.DenylistConfig;
 import com.voidbank.void_bank.data.LoanRecord;
@@ -257,7 +258,7 @@ public class VoidBankScreen extends Screen {
         int amount = Mth.clamp(borrowQuantity, 1, borrowMax);
         PacketDistributor.sendToServer(new BorrowItemPacket(
                 BuiltInRegistries.ITEM.getKey(selectedItem.getItem()), amount, borrowDays));
-        statusText = t("gui.void_bank.borrowed_status", amount, selectedItem.getHoverName().getString());
+        statusText = t("gui.void_bank.borrowed_status", FormatUtil.formatItemCount(amount, selectedItem.getItem()), selectedItem.getHoverName().getString());
         lastQuery = ""; displayedItems.clear();
         selectedItem = ItemStack.EMPTY; selectedDS = 0; isAnalyzing = false;
         borrowScroll.jumpTo(0);
@@ -455,7 +456,7 @@ public class VoidBankScreen extends Screen {
             String nm = item != null ? item.getDescription().getString() : l.getItemId().toString();
             CreateWidgets.drawPanel(g, x + 8, sy + 10, WIDTH - 16, 108);
             CreateWidgets.drawHeaderBar(g, x + 8, sy + 10, WIDTH - 16, 18);
-            g.drawString(this.font, t("gui.void_bank.extend_overlay", nm, l.getCount()), x + 14, sy + 16,
+            g.drawString(this.font, t("gui.void_bank.extend_overlay", nm, FormatUtil.formatItemCount(l.getCount(), item)), x + 14, sy + 16,
                     CreateColors.TEXT_BRIGHT);
             g.drawString(this.font, t("gui.void_bank.extend_current", f0(l.getDailyRate() * 100)), x + 150, sy + 16,
                     CreateColors.TEXT_ACCENT);
@@ -508,7 +509,7 @@ public class VoidBankScreen extends Screen {
             if (it != null) {
                 g.renderItem(new ItemStack(it), x + 12, ry + 3);
                 g.drawString(this.font,
-                        new ItemStack(it).getHoverName().getString() + " x" + l.getCount(), x + 30, ry + 4,
+                        new ItemStack(it).getHoverName().getString() + " " + FormatUtil.formatItemCount(l.getCount(), it), x + 30, ry + 4,
                         CreateColors.TEXT_BRIGHT);
             }
             double dl = l.getDaysLeft(gameTime);
@@ -527,9 +528,9 @@ public class VoidBankScreen extends Screen {
                 int xp = InterestCalculator.getFractionalDebtXP(ds2, l.getCount() * l.getExtraCostRatio(gameTime));
                 // Previous UI displayed durable loans as extra item counts. New repayment keeps the original
                 // item count and moves fractional fee/depreciation costs to XP, so show that split clearly.
-                oweLine = "Owe: " + l.getCount() + " item + " + xp + " XP";
+                oweLine = "Owe: " + FormatUtil.formatItemCount(l.getCount(), it) + " item + " + xp + " XP";
             } else {
-                oweLine = t("gui.void_bank.owe", l.getTotalDue(gameTime));
+                oweLine = t("gui.void_bank.owe", FormatUtil.formatItemCount(l.getTotalDue(gameTime), it));
             }
             int pen = l.getPenaltyItems(gameTime);
             if (pen > 0) {
@@ -538,7 +539,7 @@ public class VoidBankScreen extends Screen {
                                 new ItemStack(BuiltInRegistries.ITEM.get(l.getItemId())))
                         : 5;
                 int xp = InterestCalculator.getPenaltyXP(ds2, pen);
-                oweLine += "  |  " + t("gui.void_bank.penalty_info", pen, xp);
+                oweLine += "  |  " + t("gui.void_bank.penalty_info", FormatUtil.formatItemCount(pen, it), xp);
             }
             g.drawString(this.font, oweLine, x + 30, ry + 23,
                     pen > 0 ? CreateColors.TEXT_ERROR : CreateColors.TEXT_WARNING);
@@ -602,8 +603,10 @@ public class VoidBankScreen extends Screen {
                     x + 10, infoY, CreateColors.TEXT_BRIGHT);
             // Qty slider
             String qs = t("gui.void_bank.quantity", borrowQuantity, borrowMax);
-            if (borrowMax > 64)
-                qs = t("gui.void_bank.quantity_stacks", borrowQuantity, borrowMax, borrowQuantity / 64, borrowQuantity % 64);
+            int itemStk = selectedItem.getMaxStackSize();
+            if (itemStk > 1)
+                qs = t("gui.void_bank.quantity_stacks", borrowQuantity, borrowMax,
+                        FormatUtil.formatItemCount(borrowQuantity, itemStk));
             g.drawString(this.font, qs, x + 10, infoY + 14, CreateColors.TEXT_SECONDARY);
             boolean qhov = mx >= qtySliderX1 && mx <= qtySliderX2 && my >= qtySliderY && my <= qtySliderY + 8;
             CreateWidgets.drawSlider(g, qtySliderX1, qtySliderY, qtySliderX2 - qtySliderX1, 8,
@@ -618,7 +621,7 @@ public class VoidBankScreen extends Screen {
             // Borrow button
             int bx2 = x + 8, by2 = durSliderY + 16, bw2 = WIDTH - 16, bh2 = 18;
             boolean bhov = mx >= bx2 && mx <= bx2 + bw2 && my >= by2 && my <= by2 + bh2;
-            String bl = t("gui.void_bank.borrow_button", borrowQuantity, selectedItem.getHoverName().getString(),
+            String bl = t("gui.void_bank.borrow_button", FormatUtil.formatItemCount(borrowQuantity, selectedItem.getItem()), selectedItem.getHoverName().getString(),
                     borrowDays, f1(rate * 100));
             CreateWidgets.drawButton(g, bx2, by2, bw2, bh2, bl, this.font, bhov, pressedWidget == W_BORROW);
         }
@@ -640,7 +643,7 @@ public class VoidBankScreen extends Screen {
                 for (var ln : snap.loans()) {
                     Item it=BuiltInRegistries.ITEM.get(ln.itemId());
                     String nm=it!=null?it.getDescription().getString():ln.itemId().toString();
-                    g.drawString(this.font, t("gui.void_bank.debug_loan_line", nm, ln.count(), f0(ln.dailyRate()*100), ln.planName(), f1(ln.daysElapsed())), x+10, ry, CreateColors.TEXT_SECONDARY);
+                    g.drawString(this.font, t("gui.void_bank.debug_loan_line", nm, FormatUtil.formatItemCount(ln.count(), it), f0(ln.dailyRate()*100), ln.planName(), f1(ln.daysElapsed())), x+10, ry, CreateColors.TEXT_SECONDARY);
                     ry+=10;
                 }
                 ry+=4;
@@ -672,8 +675,8 @@ public class VoidBankScreen extends Screen {
             String nm = item != null ? item.getDescription().getString() : e.itemId().toString();
 
             String desc = switch (e.action()) {
-                case BORROW -> t("gui.void_bank.history_borrow", e.count(), nm, e.days(), String.format("%.1f", e.rate()*100));
-                case REPAY -> t("gui.void_bank.history_repay", e.count(), nm, String.format("%.1f", e.rate()*100))
+                case BORROW -> t("gui.void_bank.history_borrow", FormatUtil.formatItemCount(e.count(), item), nm, e.days(), String.format("%.1f", e.rate()*100));
+                case REPAY -> t("gui.void_bank.history_repay", FormatUtil.formatItemCount(e.count(), item), nm, String.format("%.1f", e.rate()*100))
                         + (e.penaltyItems() > 0 ? t("gui.void_bank.history_repay_penalty", e.penaltyItems(),
                             t(e.penaltyWithXP() ? "gui.void_bank.history_penalty_xp" : "gui.void_bank.history_penalty_items")) : "");
                 case EXTEND -> t("gui.void_bank.history_extend", nm, e.days(), String.format("%.1f", e.rate()*100));
@@ -784,12 +787,9 @@ public class VoidBankScreen extends Screen {
                 int tier = InterestCalculator.getTierIndex(selectedDS);
                 double estRatio = InterestCalculator.calculateExtraCostRatio(tier, r, borrowDays);
                 int estTotal = (int) Math.ceil(borrowQuantity * (1.0 + estRatio));
-                int stackSize = selectedItem.getMaxStackSize();
-                int estStacks = estTotal / Math.max(1, stackSize);
-                int estRemainder = estTotal % Math.max(1, stackSize);
                 askConfirm(t("gui.void_bank.borrow_confirm_est",
                         borrowQuantity, selectedItem.getHoverName().getString(), borrowDays, f1(r*100),
-                        estTotal, estStacks, estRemainder, maxPen), this::doBorrow);
+                        FormatUtil.formatItemCount(estTotal, selectedItem.getItem()), maxPen), this::doBorrow);
                 return true;
             }
         }
@@ -816,20 +816,20 @@ public class VoidBankScreen extends Screen {
                         int xp = InterestCalculator.getFractionalDebtXP(ds2, l.getCount() * l.getExtraCostRatio(gameTime));
                         // Previous confirmation assumed every loan was repaid as an item count. New durable
                         // repayment requires qualified gear and XP; the server also adds depreciation XP.
-                        askConfirm("Repay " + l.getCount() + " qualified " + nm + " + at least " + xp + " XP?",
+                        askConfirm("Repay " + FormatUtil.formatItemCount(l.getCount(), it) + " qualified " + nm + " + at least " + xp + " XP?",
                                 () -> PacketDistributor.sendToServer(new RepayLoanPacket(idx, false)));
                     } else if (pen > 0) {
                         double ds2 = DifficultyScorer.calculateDS(Minecraft.getInstance().level,
                                 new ItemStack(BuiltInRegistries.ITEM.get(l.getItemId())));
                         int xp = InterestCalculator.getPenaltyXP(ds2, pen);
                         showConfirm = true;
-                        confirmMessage = t("gui.void_bank.repay_penalty_confirm", due, nm, due, pen);
+                        confirmMessage = t("gui.void_bank.repay_penalty_confirm", FormatUtil.formatItemCount(due, it), nm, FormatUtil.formatItemCount(due, it), FormatUtil.formatItemCount(pen, it));
                         confirmCallback = () -> PacketDistributor.sendToServer(new RepayLoanPacket(idx, false));
                         confirmCallback2 = () -> PacketDistributor.sendToServer(new RepayLoanPacket(idx, true));
-                        confirmButton1Label = t("gui.void_bank.pay_items", due + pen);
+                        confirmButton1Label = t("gui.void_bank.pay_items", FormatUtil.formatItemCount(due + pen, it));
                         confirmButton2Label = t("gui.void_bank.pay_xp", due, xp);
                     } else {
-                        askConfirm(t("gui.void_bank.repay_confirm", due, nm, due, f0(l.getDailyRate()*100)),
+                        askConfirm(t("gui.void_bank.repay_confirm", FormatUtil.formatItemCount(due, it), nm, FormatUtil.formatItemCount(due, it), f0(l.getDailyRate()*100)),
                                 () -> PacketDistributor.sendToServer(new RepayLoanPacket(idx, false)));
                     }
                     return true;
@@ -852,10 +852,7 @@ public class VoidBankScreen extends Screen {
                     double estRatio = InterestCalculator.calculateExtraCostRatio(el.getTier(), enr, newTotalElapsed);
                     int estTotal = (int) Math.ceil(el.getCount() * (1.0 + estRatio));
                     var eit = BuiltInRegistries.ITEM.get(el.getItemId());
-                    int ess = eit != null ? eit.getDefaultInstance().getMaxStackSize() : 64;
-                    int estStacks = estTotal / Math.max(1, ess);
-                    int estRemainder = estTotal % Math.max(1, ess);
-                    askConfirm(t("gui.void_bank.extend_confirm_est", (int)eo[0], f0(enr*100), exp, estTotal, estStacks, estRemainder), () -> { PacketDistributor.sendToServer(new ExtendLoanPacket(extendingLoanIndex, oi)); showExtensionOverlay=false; extendingLoanIndex=-1; rebuildWidgets(); });
+                    askConfirm(t("gui.void_bank.extend_confirm_est", (int)eo[0], f0(enr*100), exp, FormatUtil.formatItemCount(estTotal, eit)), () -> { PacketDistributor.sendToServer(new ExtendLoanPacket(extendingLoanIndex, oi)); showExtensionOverlay=false; extendingLoanIndex=-1; rebuildWidgets(); });
                     return true; } }
             int cbx2=x+WIDTH-64, cby2=oy2+opts.length*22+4;
             if (mx>=cbx2&&mx<=cbx2+48&&my>=cby2&&my<=cby2+16) { pressedWidget=W_CANCEL_EXT; showExtensionOverlay=false; extendingLoanIndex=-1; rebuildWidgets(); return true; }

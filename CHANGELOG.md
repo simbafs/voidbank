@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.11.1]
+### Fixed
+- Confirmation dialogs now use the item's actual max stack size (via `ItemStack.getMaxStackSize()`) for "stacks + remainder" formatting. Non-stackable items (swords, tools) show only the total count.
+
 ## [1.11.0]
 ### Fixed
 - Refactored rate tiering to use explicit DS-based tier index (`getTierIndex`) instead of comparing rate values, ensuring service fee, daily rate, and cost cap all scale correctly with item rarity.
