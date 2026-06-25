@@ -2,6 +2,10 @@
 
 A NeoForge 1.21.1 mod that adds an in-game banking system styled after the Create mod. Craft a **Void Bank Ledger**, open the banking interface, and borrow any item — at a price.
 
+## AI declaim
+
+This mod is all built by AI, what I did was complain and ask more features. 
+
 ## Features
 
 - **Item-based UI** — right-click the Void Bank Ledger to open the bank screen
