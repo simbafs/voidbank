@@ -781,7 +781,8 @@ public class VoidBankScreen extends Screen {
                 double base = InterestCalculator.getBaseRate(selectedDS);
                 int maxPen = (int) Math.ceil(borrowQuantity * base);
                 // Estimated repayment at deadline: ceil(count * (1 + serviceFee + adjustedRate * days))
-                double estRatio = InterestCalculator.calculateExtraCostRatio(base, r, borrowDays);
+                int tier = InterestCalculator.getTierIndex(selectedDS);
+                double estRatio = InterestCalculator.calculateExtraCostRatio(tier, r, borrowDays);
                 int estTotal = (int) Math.ceil(borrowQuantity * (1.0 + estRatio));
                 int stackSize = selectedItem.getMaxStackSize();
                 int estStacks = estTotal / Math.max(1, stackSize);
@@ -848,7 +849,7 @@ public class VoidBankScreen extends Screen {
                     int exp=InterestCalculator.getExtensionXPCost(eds, eo[2]); final int oi=i;
                     // Estimated repayment at new deadline: ceil(count * (1 + serviceFee + newRate * totalElapsed))
                     double newTotalElapsed = el.getDaysElapsed(gameTime) + el.getDaysLeft(gameTime) + eo[0];
-                    double estRatio = InterestCalculator.calculateExtraCostRatio(el.getPenaltyBase(), enr, newTotalElapsed);
+                    double estRatio = InterestCalculator.calculateExtraCostRatio(el.getTier(), enr, newTotalElapsed);
                     int estTotal = (int) Math.ceil(el.getCount() * (1.0 + estRatio));
                     var eit = BuiltInRegistries.ITEM.get(el.getItemId());
                     int ess = eit != null ? eit.getDefaultInstance().getMaxStackSize() : 64;

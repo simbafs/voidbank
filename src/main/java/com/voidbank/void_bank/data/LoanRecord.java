@@ -12,6 +12,7 @@ public class LoanRecord {
     private double dailyRate;
     private final double originalDeadlineDays;
     private final double penaltyBase;
+    private final int tier;
     private double extraDays;
     private boolean extended;
     private int extensionCount;
@@ -19,13 +20,14 @@ public class LoanRecord {
     private int borrowMaxDamage;
 
     public LoanRecord(ResourceLocation itemId, int count, long borrowGameTime,
-                      double dailyRate, double deadlineDays, double penaltyBase) {
+                      double dailyRate, double deadlineDays, double penaltyBase, int tier) {
         this.itemId = itemId;
         this.count = count;
         this.borrowGameTime = borrowGameTime;
         this.dailyRate = dailyRate;
         this.originalDeadlineDays = deadlineDays;
         this.penaltyBase = penaltyBase;
+        this.tier = tier;
         this.extraDays = 0;
         this.extended = false;
         this.extensionCount = 0;
@@ -40,6 +42,7 @@ public class LoanRecord {
     public double getDeadlineDays() { return originalDeadlineDays + extraDays; }
     public double getOriginalDeadlineDays() { return originalDeadlineDays; }
     public double getPenaltyBase() { return penaltyBase; }
+    public int getTier() { return tier; }
     public boolean isExtended() { return extended; }
     public int getExtensionCount() { return extensionCount; }
     public double getExtraDays() { return extraDays; }
@@ -86,7 +89,8 @@ public class LoanRecord {
     }
 
     public double getExtraCostRatio(long currentGameTime) {
-        return InterestCalculator.calculateExtraCostRatio(penaltyBase, dailyRate, getDaysElapsed(currentGameTime));
+        // Uses DS-based tier index so service fee, rate, and cost cap all scale with item rarity.
+        return InterestCalculator.calculateExtraCostRatio(tier, dailyRate, getDaysElapsed(currentGameTime));
     }
 
     public boolean usesDurabilityRepayment() {
@@ -103,6 +107,7 @@ public class LoanRecord {
         tag.putDouble("deadlineDays", originalDeadlineDays);
         tag.putDouble("extraDays", extraDays);
         tag.putDouble("penaltyBase", penaltyBase);
+        tag.putInt("tier", tier);
         tag.putBoolean("extended", extended);
         tag.putInt("extensionCount", extensionCount);
         tag.putInt("borrowDamage", borrowDamage);
@@ -117,7 +122,9 @@ public class LoanRecord {
         double dailyRate = tag.getDouble("dailyRate");
         double deadlineDays = tag.getDouble("deadlineDays");
         double penaltyBase = tag.contains("penaltyBase") ? tag.getDouble("penaltyBase") : 0.02;
-        LoanRecord record = new LoanRecord(itemId, count, borrowGameTime, dailyRate, deadlineDays, penaltyBase);
+        // Infer tier from stored penaltyBase for legacy NBT; new saves include the tier field.
+        int tier = tag.contains("tier") ? tag.getInt("tier") : inferTierFromPenaltyBase(penaltyBase);
+        LoanRecord record = new LoanRecord(itemId, count, borrowGameTime, dailyRate, deadlineDays, penaltyBase, tier);
         record.borrowDamage = tag.getInt("borrowDamage");
         // Previous saves did not store durability snapshots. New saves do; legacy durable loans are treated
         // as if the bank lent a full-durability item, matching the item stacks the bank creates on borrow.
@@ -128,5 +135,20 @@ public class LoanRecord {
             record.extraDays = tag.getDouble("extraDays");
         }
         return record;
+    }
+
+    /**
+     * Maps a stored penaltyBase value to a DS tier index for legacy saves.
+     * Compares penaltyBase against configured tier rate boundaries.
+     */
+    private static int inferTierFromPenaltyBase(double penaltyBase) {
+        var c = VoidBankConfig.INSTANCE;
+        double mid13 = (c.baseRateTier1.get() + c.baseRateTier2.get()) / 2.0;
+        double mid24 = (c.baseRateTier2.get() + c.baseRateTier3.get()) / 2.0;
+        double mid34 = (c.baseRateTier3.get() + c.baseRateTier4.get()) / 2.0;
+        if (penaltyBase < mid13) return 0;
+        if (penaltyBase < mid24) return 1;
+        if (penaltyBase < mid34) return 2;
+        return 3;
     }
 }

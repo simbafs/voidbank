@@ -93,7 +93,8 @@ public record SyncPlayerDebtPacket(List<DebtSnapshot> debts, List<ResourceLocati
 
     public record DebtSnapshot(ResourceLocation itemId, int count, long borrowGameTime,
                                double dailyRate, double deadlineDays, double extraDays,
-                               int borrowDays, double penaltyBase, boolean extended, int extensionCount) {
+                               int borrowDays, double penaltyBase, int tier,
+                               boolean extended, int extensionCount) {
         public static final StreamCodec<RegistryFriendlyByteBuf, DebtSnapshot> STREAM_CODEC =
                 new StreamCodec<>() {
                     @Override public DebtSnapshot decode(RegistryFriendlyByteBuf buf) {
@@ -101,7 +102,7 @@ public record SyncPlayerDebtPacket(List<DebtSnapshot> debts, List<ResourceLocati
                                 ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
                                 ByteBufCodecs.DOUBLE.decode(buf), ByteBufCodecs.DOUBLE.decode(buf),
                                 ByteBufCodecs.DOUBLE.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
-                                ByteBufCodecs.DOUBLE.decode(buf),
+                                ByteBufCodecs.DOUBLE.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
                                 ByteBufCodecs.BOOL.decode(buf), ByteBufCodecs.VAR_INT.decode(buf));
                     }
                     @Override public void encode(RegistryFriendlyByteBuf buf, DebtSnapshot snap) {
@@ -113,6 +114,7 @@ public record SyncPlayerDebtPacket(List<DebtSnapshot> debts, List<ResourceLocati
                         ByteBufCodecs.DOUBLE.encode(buf, snap.extraDays);
                         ByteBufCodecs.VAR_INT.encode(buf, snap.borrowDays);
                         ByteBufCodecs.DOUBLE.encode(buf, snap.penaltyBase);
+                        ByteBufCodecs.VAR_INT.encode(buf, snap.tier);
                         ByteBufCodecs.BOOL.encode(buf, snap.extended);
                         ByteBufCodecs.VAR_INT.encode(buf, snap.extensionCount);
                     }
@@ -121,13 +123,13 @@ public record SyncPlayerDebtPacket(List<DebtSnapshot> debts, List<ResourceLocati
         public static DebtSnapshot fromLoan(LoanRecord loan) {
             return new DebtSnapshot(loan.getItemId(), loan.getCount(), loan.getBorrowGameTime(),
                     loan.getDailyRate(), loan.getDeadlineDays(), loan.getExtraDays(),
-                    (int) loan.getOriginalDeadlineDays(), loan.getPenaltyBase(),
+                    (int) loan.getOriginalDeadlineDays(), loan.getPenaltyBase(), loan.getTier(),
                     loan.isExtended(), loan.getExtensionCount());
         }
 
         public LoanRecord toLoan() {
             double originalDeadline = deadlineDays - extraDays;
-            LoanRecord record = new LoanRecord(itemId, count, borrowGameTime, dailyRate, originalDeadline, penaltyBase);
+            LoanRecord record = new LoanRecord(itemId, count, borrowGameTime, dailyRate, originalDeadline, penaltyBase, tier);
             if (extended && extraDays > 0) record.markExtended(dailyRate, extraDays);
             if (extended && extensionCount > 0)
                 for (int i = record.getExtensionCount(); i < extensionCount; i++) record.markExtended(dailyRate, 0);

@@ -1,6 +1,10 @@
 # Changelog
 
-## [1.10.0]
+## [1.11.0]
+### Fixed
+- Refactored rate tiering to use explicit DS-based tier index (`getTierIndex`) instead of comparing rate values, ensuring service fee, daily rate, and cost cap all scale correctly with item rarity.
+- LoanRecord now stores the tier index to guarantee DS-based cost calculation survives reconnects and restarts.
+
 ### Changed
 - Reworked loan cost from duration-scaled daily compound interest to linear `serviceFee + dailyRate * elapsedDays` cost with tier caps.
 - Restored mild duration-dependent daily rate: `adjustedRate = baseRate * (1 + rateDurationSlope * (days-1)/(maxDays-1))`, default slope 0.5 (up to 1.5× at max days).

@@ -17,9 +17,10 @@ public class LoanManager {
 
     public static LoanRecord createLoan(ResourceLocation itemId, int count, long currentGameTime,
                                           double dsScore, int borrowDays) {
+        int tier = InterestCalculator.getTierIndex(dsScore);
         double baseRate = InterestCalculator.getBaseRate(dsScore);
         double rate = InterestCalculator.calculateRate(baseRate, borrowDays);
-        LoanRecord loan = new LoanRecord(itemId, count, currentGameTime, rate, borrowDays, baseRate);
+        LoanRecord loan = new LoanRecord(itemId, count, currentGameTime, rate, borrowDays, baseRate, tier);
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(itemId);
         ItemStack borrowed = new ItemStack(item);
         if (borrowed.isDamageableItem()) loan.setBorrowDurability(borrowed.getDamageValue(), borrowed.getMaxDamage());
