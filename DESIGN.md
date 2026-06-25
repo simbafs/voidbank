@@ -25,17 +25,21 @@
 
 所有借貸均以遊戲天數（Game Days）為單位計算線性成本。1 遊戲天等於 24,000 Ticks。
 
-$$ExtraCostRatio = min(ServiceFee + DailyRate \times d, TierCostCap)$$
+$$AdjustedRate = BaseRate \times (1 + RateDurationSlope \times \frac{d_{chosen} - 1}{MaxDays - 1})$$
+
+$$ExtraCostRatio = min(ServiceFee + AdjustedRate \times d, TierCostCap)$$
 
 $$TotalDue = ceil(OriginalAmount \times (1 + ExtraCostRatio))$$
 
 - $OriginalAmount$: 原始借出數量
+- $BaseRate$: 依 DS 分級決定的基礎日租金率
+- $RateDurationSlope$: 期限對日利率的影響斜率（預設 0.5，代表最長天數的日利率比最短天數高 50%）
+- $AdjustedRate$: 依照選擇借貸天數調整後的實際日利率
 - $ServiceFee$: 依 DS 分級決定的最低手續費，避免短借零成本
-- $DailyRate$: 依 DS 分級決定的每日租金率
 - $TierCostCap$: 該 DS 分級的額外成本上限
 - $d$: 已經過的借貸天數（支援小數點，隨 Ticks 即時跳動）
 
-預設第一級基準為 `6% + 0.30%/day`。借出 64 個石頭 7 天時，額外成本為 `6% + 0.30% * 7 = 8.1%`，需歸還 `ceil(64 * 1.081) = 70` 個石頭。
+預設第一級基準為 `6% + 0.30%/day`。借出 64 個石頭 7 天時，期限修正後日利率約為 `0.315%/day`，額外成本為 `6% + 0.315% * 7 ≈ 8.2%`，需歸還 `ceil(64 * 1.082) = 70` 個石頭。
 
 ### 耐久物品還款
 

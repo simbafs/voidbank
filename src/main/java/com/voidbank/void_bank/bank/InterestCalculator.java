@@ -13,10 +13,12 @@ public class InterestCalculator {
     }
 
     public static double calculateRate(double baseRate, int days) {
-        // Previous behavior increased the daily rate with the chosen duration and then compounded it in
-        // LoanRecord, which made long loans explode. New behavior keeps a transparent per-day linear rate;
-        // the duration cost is applied as fee + dailyRate * elapsedDays when calculating repayment.
-        return baseRate;
+        // Previous behavior used a steep slope (2.2x) that made long loans 8x more expensive.
+        // Restored mild duration multiplier so longer terms are still slightly costlier per day,
+        // but without the explosive compound interest of old versions.
+        var c = VoidBankConfig.INSTANCE;
+        double t = (days - 1) / ((double)c.maxBorrowDays.get() - 1);
+        return baseRate * (1.0 + c.rateDurationSlope.get() * t);
     }
 
     public static double getServiceFee(double baseRate) {

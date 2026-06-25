@@ -50,6 +50,7 @@ As of 1.9.0, the bank UI opens via **right-clicking the Void Bank Ledger item** 
 ## Economy Model
 
 - Stackable loans use linear cost: `ceil(count * (1 + min(serviceFee + dailyRate * elapsedDays, tierCostCap)))`.
+- Daily rate includes a mild duration multiplier: `baseRate * (1 + rateDurationSlope * (days-1)/(maxDays-1))`, default slope 0.5.
 - Default Tier 1 benchmark: borrowing 64 stone for 7 days repays 70 stone.
 - Damageable loans repay the original qualified item count; service fee, time cost, and durability depreciation are charged as XP.
 - Damageable returns must meet `durabilityReturnThreshold` (default 90% of borrowed remaining durability).

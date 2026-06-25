@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## [1.10.0]
 ### Changed
 - Reworked loan cost from duration-scaled daily compound interest to linear `serviceFee + dailyRate * elapsedDays` cost with tier caps.
+- Restored mild duration-dependent daily rate: `adjustedRate = baseRate * (1 + rateDurationSlope * (days-1)/(maxDays-1))`, default slope 0.5 (up to 1.5× at max days).
 - Updated default rates to 0.30%/0.45%/0.70%/1.00% per day and service fees to 6%/8%/10%/15% by DS tier.
 - Reduced extension rate multipliers to x1.10, x1.20, and x1.35 so extension pressure comes mostly from XP cost instead of runaway interest.
 

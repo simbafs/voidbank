@@ -59,11 +59,13 @@ Right-click the ledger to open the banking interface.
 Stackable loans use a linear cost model instead of compound interest:
 
 ```
+dailyRate = baseRate * (1 + rateDurationSlope * (borrowDays-1) / (maxBorrowDays-1))
 extraCostRatio = min(serviceFee + dailyRate * elapsedDays, tierCostCap)
 itemsDue = ceil(count * (1 + extraCostRatio))
 ```
 
-Default Tier 1 values are `6%` service fee and `0.30%/day`, so borrowing 64 stone for 7 days costs `ceil(64 * 1.081) = 70` stone.
+Longer borrow terms have a slightly higher daily rate (default slope 0.5, so at most 1.5× the base rate).
+Default Tier 1 values are `6%` service fee and `0.30%/day` base rate, so borrowing 64 stone for 7 days costs `ceil(64 * 1.082) = 70` stone.
 
 Durable loans, such as swords and armor, must be repaid with the same item type above the configured durability threshold. The fee, time cost, and durability depreciation are paid as XP so players cannot borrow high-value gear briefly and return a nearly-broken copy.
 

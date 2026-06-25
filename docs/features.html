@@ -46,10 +46,11 @@
 
     <h3>Linear Cost Formula</h3>
     <div class="formula">
-        extraCostRatio = min(serviceFee + dailyRate × elapsedDays, tierCostCap)<br>
+        adjustedRate = baseRate × (1 + rateDurationSlope × (days - 1) / (maxDays - 1))<br>
+        extraCostRatio = min(serviceFee + adjustedRate × elapsedDays, tierCostCap)<br>
         stackableDue = ceil(count × (1 + extraCostRatio))
     </div>
-    <p>Tier 1 defaults are 6% service fee and 0.30%/day, so 64 stone for 7 days repays 70 stone.</p>
+    <p>Longer borrow terms have a <strong>slightly higher</strong> adjusted daily rate (default slope 0.5, so at most 1.5×). Tier 1 defaults are 6% service fee and 0.30%/day base rate, so 64 stone for 7 days repays 70 stone.</p>
 
     <h2>Borrow Limits</h2>
     <p>You can borrow up to <strong>9 stacks</strong> of any item (configurable). The max borrow amount is:</p>

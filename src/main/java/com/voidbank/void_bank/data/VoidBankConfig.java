@@ -26,6 +26,7 @@ public class VoidBankConfig {
     public final ModConfigSpec.DoubleValue interestCapTier2;
     public final ModConfigSpec.DoubleValue interestCapTier3;
     public final ModConfigSpec.DoubleValue interestCapTier4;
+    public final ModConfigSpec.DoubleValue rateDurationSlope;
     public final ModConfigSpec.DoubleValue durabilityReturnThreshold;
     public final ModConfigSpec.DoubleValue durabilityDepreciationMultiplier;
     public final ModConfigSpec.DoubleValue fractionalDebtXPMultiplier;
@@ -88,6 +89,8 @@ public class VoidBankConfig {
                 .defineInRange("baseRateTier3", 0.007, 0.0, 1.0);
         baseRateTier4 = b.comment("Daily linear rate when DS > threshold 4 (rarest items)").translation("void_bank.config.base_rate_tier_4")
                 .defineInRange("baseRateTier4", 0.01, 0.0, 1.0);
+        rateDurationSlope = b.comment("Duration multiplier: rate = baseRate * (1 + this * (days-1)/(maxDays-1)). 0 = flat rate, 0.5 = 1.5x at max days").translation("void_bank.config.rate_duration_slope")
+                .defineInRange("rateDurationSlope", 0.5, 0.0, 5.0);
         serviceFeeTier1 = b.comment("Flat fee for tier 1 loans; prevents short-term free borrowing").translation("void_bank.config.service_fee_tier_1")
                 .defineInRange("serviceFeeTier1", 0.06, 0.0, 10.0);
         serviceFeeTier2 = b.comment("Flat fee for tier 2 loans").translation("void_bank.config.service_fee_tier_2")

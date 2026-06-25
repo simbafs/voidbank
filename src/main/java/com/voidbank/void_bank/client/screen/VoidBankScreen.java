@@ -780,8 +780,15 @@ public class VoidBankScreen extends Screen {
                 double r=getDynamicRate();
                 double base = InterestCalculator.getBaseRate(selectedDS);
                 int maxPen = (int) Math.ceil(borrowQuantity * base);
-                askConfirm(t("gui.void_bank.borrow_confirm",
-                        borrowQuantity, selectedItem.getHoverName().getString(), borrowDays, f1(r*100), maxPen), this::doBorrow);
+                // Estimated repayment at deadline: ceil(count * (1 + serviceFee + adjustedRate * days))
+                double estRatio = InterestCalculator.calculateExtraCostRatio(base, r, borrowDays);
+                int estTotal = (int) Math.ceil(borrowQuantity * (1.0 + estRatio));
+                int stackSize = selectedItem.getMaxStackSize();
+                int estStacks = estTotal / Math.max(1, stackSize);
+                int estRemainder = estTotal % Math.max(1, stackSize);
+                askConfirm(t("gui.void_bank.borrow_confirm_est",
+                        borrowQuantity, selectedItem.getHoverName().getString(), borrowDays, f1(r*100),
+                        estTotal, estStacks, estRemainder, maxPen), this::doBorrow);
                 return true;
             }
         }
@@ -839,7 +846,15 @@ public class VoidBankScreen extends Screen {
                     double[] eo=opts[i]; double enr=el.getDailyRate()*eo[1];
                     Minecraft mc2=Minecraft.getInstance(); double eds=mc2.level!=null?DifficultyScorer.calculateDS(mc2.level, new ItemStack(BuiltInRegistries.ITEM.get(el.getItemId()))):1;
                     int exp=InterestCalculator.getExtensionXPCost(eds, eo[2]); final int oi=i;
-                    askConfirm(t("gui.void_bank.extend_confirm", (int)eo[0], f0(enr*100), exp), () -> { PacketDistributor.sendToServer(new ExtendLoanPacket(extendingLoanIndex, oi)); showExtensionOverlay=false; extendingLoanIndex=-1; rebuildWidgets(); });
+                    // Estimated repayment at new deadline: ceil(count * (1 + serviceFee + newRate * totalElapsed))
+                    double newTotalElapsed = el.getDaysElapsed(gameTime) + el.getDaysLeft(gameTime) + eo[0];
+                    double estRatio = InterestCalculator.calculateExtraCostRatio(el.getPenaltyBase(), enr, newTotalElapsed);
+                    int estTotal = (int) Math.ceil(el.getCount() * (1.0 + estRatio));
+                    var eit = BuiltInRegistries.ITEM.get(el.getItemId());
+                    int ess = eit != null ? eit.getDefaultInstance().getMaxStackSize() : 64;
+                    int estStacks = estTotal / Math.max(1, ess);
+                    int estRemainder = estTotal % Math.max(1, ess);
+                    askConfirm(t("gui.void_bank.extend_confirm_est", (int)eo[0], f0(enr*100), exp, estTotal, estStacks, estRemainder), () -> { PacketDistributor.sendToServer(new ExtendLoanPacket(extendingLoanIndex, oi)); showExtensionOverlay=false; extendingLoanIndex=-1; rebuildWidgets(); });
                     return true; } }
             int cbx2=x+WIDTH-64, cby2=oy2+opts.length*22+4;
             if (mx>=cbx2&&mx<=cbx2+48&&my>=cby2&&my<=cby2+16) { pressedWidget=W_CANCEL_EXT; showExtensionOverlay=false; extendingLoanIndex=-1; rebuildWidgets(); return true; }
