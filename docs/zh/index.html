@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Void Bank — NeoForge 模組</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsTAAALEwEAmpwYAAABEUlEQVR4nO2WsQ3CMBBF/xEYgYIRaIgYgYIRKBiBERiBEQgdIyA6BqBCQnR0CJ0TS0hs+cu+I52kKPnJ9v3O50tAKX9bLrAcyCkfxMBZAIz4AShgD+gAEHAUngBFZx8oBXfA2XOM2tHHLg8Mx88CI42tIcuAYO+d59OoR3z9W05ZAGbOzLPtBBjjX0QnkpVbQkn3Q0b0biUAW0CuXFYss8INQDvRer0G1AYAI+o8f68POIG4rBhuAXWnTxnMwlB26qVTwZ3EoXTTrQmhBkMFsA2QH0sY5wMC2CEigAUuOieY+/sNAA28B4zrQQfAgBswh6McoATcAeXo8bhBmc9nShqQ3vfN9/wF5YFUAEU1fjEAAAAASUVORK5CYII=">
+</head>
+<body>
+
+<nav>
+    <a href="index.html" class="logo">Void Bank</a>
+    <div class="links">
+        <a href="features.html">功能特色</a>
+        <a href="config.html">設定</a>
+        <a href="download.html">下載</a>
+    </div>
+    <a href="../index.html" class="lang">EN</a>
+</nav>
+
+<main>
+    <div class="hero">
+        <h1>Void Bank</h1>
+        <p>NeoForge 1.21.1 的遊戲內銀行系統，採用 Create 模組風格設計。任何物品都能借貸——但需要付出代價。</p>
+        <p style="margin-top:1rem">
+            <a href="download.html" class="btn">下載 v1.11.1</a>
+        </p>
+    </div>
+
+    <h2>概述</h2>
+    <p>Void Bank 為 Minecraft 新增了一個<strong>虛空銀行帳本（Void Bank Ledger）</strong>物品。右鍵點擊即可開啟銀行介面，讓你對遊戲中任何物品進行借款、還款和展期。</p>
+    <p>每個物品都有一個<strong>難度分數（Difficulty Score，DS）</strong>，反映其在生存模式下取得的難易度。DS 越高的物品，服務費和每日利率越高。借款是即時的，但線性租金會持續累積。</p>
+    <p>有耐久度的裝備必須在歸還時超過耐久度門檻，小數費用和耐久度折舊以經驗值支付。</p>
+    <p>如果你未能按時還款，<strong>虛空本身</strong>會來追討。懲罰從虛空粒子逐步升級到物品欄破壞，最終到永久生命值削減。</p>
+
+    <h2>快速入門</h2>
+    <div class="card">
+        <h3>製作帳本</h3>
+        <p>在工作台中按照帳本形狀放置 4 個鐵錠和 1 本書：</p>
+        <table class="craft-grid">
+            <tr><td>I</td><td></td><td>I</td></tr>
+            <tr><td></td><td>B</td><td></td></tr>
+            <tr><td>I</td><td></td><td>I</td></tr>
+        </table>
+        <p><strong>I</strong> = 鐵錠，<strong>B</strong> = 書</p>
+    </div>
+
+    <div class="card">
+        <h3>開啟銀行</h3>
+        <p>手持虛空銀行帳本右鍵點擊。銀行介面有四個分頁：</p>
+        <ul>
+            <li><strong>我的債務</strong> —— 檢視和管理你的活躍借款</li>
+            <li><strong>借款</strong> —— 搜尋物品、分析難度、借款</li>
+            <li><strong>歷史記錄</strong> —— 交易記錄</li>
+            <li><strong>除錯</strong> —— 所有線上玩家的債務摘要（僅限管理員）</li>
+        </ul>
+    </div>
+</main>
+
+<footer>
+    Void Bank · MIT 授權條款 · <a href="https://github.com/simbafs/voidbank">GitHub</a>
+</footer>
+
+</body>
+</html>

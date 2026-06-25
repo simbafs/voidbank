@@ -56,6 +56,21 @@ nav .links a:hover, nav .links a.active {
     color: var(--text);
 }
 
+nav .lang {
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 0.35rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    border: 1px solid var(--border-dark);
+    transition: background 0.15s, color 0.15s;
+}
+
+nav .lang:hover {
+    background: var(--bg-card);
+    color: var(--text-accent);
+}
+
 main {
     max-width: 860px;
     margin: 0 auto;
@@ -208,6 +223,23 @@ li { margin: 0.25rem 0; }
 }
 
 .formula .result { color: var(--text-accent); font-weight: 700; }
+
+.craft-grid {
+    border-collapse: collapse;
+    margin: 0.75rem 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.craft-grid td {
+    width: 3rem;
+    height: 3rem;
+    text-align: center;
+    vertical-align: middle;
+    border: 1px solid var(--border-light);
+    background: var(--bg);
+    padding: 0;
+}
 
 footer {
     text-align: center;

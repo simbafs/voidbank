@@ -15,6 +15,7 @@
         <a href="config.html">Config</a>
         <a href="download.html">Download</a>
     </div>
+    <a href="zh/features.html" class="lang">中文</a>
 </nav>
 
 <main>
@@ -60,10 +61,12 @@
     <p>For most items (max stack size 64), the cap is 576 items (9 stacks).</p>
 
     <h2>Total Due</h2>
-    <p>The amount owed grows linearly:</p>
+    <p>The amount owed grows linearly with elapsed days, capped to prevent runaway debt:</p>
     <div class="formula">
-        totalDue = <span class="result">ceil(count × (1 + serviceFee + daysElapsed × dailyRate))</span>
+        extraCostRatio = <span class="result">min(serviceFee + daysElapsed × dailyRate, tierCostCap)</span><br>
+        totalDue = <span class="result">ceil(count × (1 + extraCostRatio))</span>
     </div>
+    <p>The cost cap limits the extra cost ratio per tier (default caps: 0.50, 0.75, 1.00, 1.50). This ensures old debts can still be repaid.</p>
 
     <h2>Durable Item Repayment</h2>
     <p>Damageable items repay the original qualified item count. The item must be the same type and must meet the durability return threshold, 90% by default.</p>
@@ -73,11 +76,11 @@
     <p>This prevents short-term borrowing of high-value gear such as netherite swords and returning a heavily damaged copy for free.</p>
 
     <h2>Early Repayment Penalty</h2>
-    <p>Repaying before the deadline incurs a penalty:</p>
+    <p>If there are more than 3 days left before the deadline, repaying early incurs a proportional penalty based on how much time remains:</p>
     <div class="formula">
-        penalty = <span class="result">0 if daysLeft ≤ 3 else ceil(count × baseRate × (daysLeft - 3) / totalDays)</span>
+        penalty = <span class="result">0 if daysLeft ≤ 3 else ceil(count × baseRate × daysLeft / totalDays)</span>
     </div>
-    <p>The last 3 days are penalty-free. You can pay the penalty with <strong>XP</strong> instead of items:</p>
+    <p>The last 3 days are penalty-free (threshold, not a deduction from the formula). You can pay the penalty with <strong>XP</strong> instead of items:</p>
     <div class="formula">
         xpCost = <span class="result">ceil(DS × penaltyItems × 0.5)</span>
     </div>
@@ -96,7 +99,7 @@
     <p>Extension increases the daily rate by the multiplier. You can extend multiple times.</p>
 
     <h2>Penalty System</h2>
-    <p>When any loan is overdue for more than <strong>3 grace days</strong>, void-themed penalties activate. The penalty level depends on your <strong>total DS debt</strong> (sum of DS of all overdue items):</p>
+    <p>When you have active loans, void-themed penalties activate automatically based on your <strong>total borrowed item count</strong> (sum of count across all loans). Penalties do not wait for the deadline — they apply as soon as thresholds are exceeded:</p>
 
     <div class="penalty-legend">
         <span class="pen-light">Light</span>
@@ -105,7 +108,7 @@
     </div>
 
     <table>
-        <tr><th>Level</th><th>DS Threshold</th><th>Effects</th></tr>
+        <tr><th>Level</th><th>Count Threshold</th><th>Effects</th></tr>
         <tr>
             <td>Light<br><small>(Void Mark)</small></td>
             <td>100 — 500</td>
@@ -124,6 +127,21 @@
     </table>
 
     <p>Penalties are automatically removed once all debts are cleared. Repaying even while penalties are active works normally.</p>
+
+    <h2>Deny / Allow List</h2>
+    <p>Server admins can control which items players can borrow using item tags:</p>
+    <ul>
+        <li><strong>Denylist</strong> (<code>#void_bank:denylisted</code>) — items in this tag cannot be borrowed at all</li>
+        <li><strong>Allowlist</strong> (<code>#void_bank:allowlisted</code>) — if present, only items in this tag can be borrowed</li>
+    </ul>
+    <p>If an item is not in either list, it is allowed by default. Allowlist takes precedence: a denylisted item that is also allowlisted is still borrowable.</p>
+    <p>Default tag files are provided in <code>data/void_bank/tags/item/</code>. Server owners can override them via a datapack.</p>
+
+    <h2>Survival Detection</h2>
+    <p>Void Bank determines whether an item is legitimately obtainable in survival mode using:
+        a built-in known-items list (drops, loot, mob resources) and recipe output scanning across all recipe types. Items with no
+        known survival source are still borrowable but flagged, in case a mod or datapack adds a custom path.</p>
+
 </main>
 
 <footer>

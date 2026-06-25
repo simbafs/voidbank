@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>功能特色 — Void Bank</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<nav>
+    <a href="index.html" class="logo">Void Bank</a>
+    <div class="links">
+        <a href="features.html" class="active">功能特色</a>
+        <a href="config.html">設定</a>
+        <a href="download.html">下載</a>
+    </div>
+    <a href="../features.html" class="lang">EN</a>
+</nav>
+
+<main>
+    <h1>功能與機制</h1>
+
+    <h2>難度分數（Difficulty Score，DS）</h2>
+    <p>每個物品都會被賦予一個<strong>難度分數</strong>——一個代表在生存模式中取得難易度的數值。DS 透過遞迴配方圖遍歷計算得出：</p>
+    <ul>
+        <li><strong>挖掘</strong>——需要特定鎬等級的物品會加上對應的 DS 成本（預設：木：1、石：5、鐵：15、鑽石：50、獄髓：200）</li>
+        <li><strong>熔煉</strong>（熔爐、高爐）加 +10 DS</li>
+        <li><strong>鍛造</strong>（鍛造台）加 +50 DS</li>
+        <li><strong>切石</strong>加 +5 DS</li>
+        <li><strong>合成</strong>成本：<code>(原料數量 - 1) × 2</code></li>
+        <li><strong>配方循環</strong>透過三色圖標記偵測，加 +50 DS 懲罰</li>
+    </ul>
+    <p>總 DS 為所有加工成本加上每個原料的 DS 之總和，以快取機制遞迴計算。</p>
+
+    <h2>利率</h2>
+    <p>每日利率取決於物品的 DS。總還款使用固定服務費加上線性每日租金，而非複利。</p>
+
+    <h3>依 DS 層級的基礎利率</h3>
+    <table>
+        <tr><th>層級</th><th>DS 範圍</th><th>基礎利率</th></tr>
+        <tr><td>1</td><td>DS ≤ 10</td><td>0.30% / 日</td></tr>
+        <tr><td>2</td><td>DS ≤ 50</td><td>0.45% / 日</td></tr>
+        <tr><td>3</td><td>DS ≤ 200</td><td>0.70% / 日</td></tr>
+        <tr><td>4</td><td>DS > 200</td><td>1.00% / 日</td></tr>
+    </table>
+
+    <h3>線性成本公式</h3>
+    <div class="formula">
+        調整後利率 = 基礎利率 × (1 + rateDurationSlope × (天數 - 1) / (maxDays - 1))<br>
+        extraCostRatio = min(服務費 + 調整後利率 × 已過天數, tierCostCap)<br>
+        堆疊應還 = ceil(數量 × (1 + extraCostRatio))
+    </div>
+    <p>較長的借款期限會有<strong>稍微較高</strong>的調整後每日利率（預設斜率 0.5，所以最多 1.5 倍）。第 1 層級預設為 6% 服務費和 0.30%/日基礎利率，因此借用 64 個石頭 7 天需要歸還 70 個石頭。</p>
+
+    <h2>借款上限</h2>
+    <p>你最多可以借用<strong>9 堆疊</strong>的任何物品（可設定）。最大借款數量為：</p>
+    <div class="formula">
+        max = 物品最大堆疊數 × maxBorrowStacks
+    </div>
+    <p>對大多數物品（最大堆疊 64），上限為 576 個物品（9 堆疊）。</p>
+
+    <h2>應還總額</h2>
+    <p>欠款隨著經過天數線性增長，並設有上限以防止債務失控：</p>
+    <div class="formula">
+        extraCostRatio = <span class="result">min(服務費 + 已過天數 × 每日利率, tierCostCap)</span><br>
+        應還總額 = <span class="result">ceil(數量 × (1 + extraCostRatio))</span>
+    </div>
+    <p>成本上限限制了每個層級的額外成本比率（預設上限：0.50、0.75、1.00、1.50），確保舊債務仍可償還。</p>
+
+    <h2>耐久物品還款</h2>
+    <p>有耐久度的物品歸還原始符合資格的數量。物品必須是相同類型，且耐久度必須達到歸還門檻，預設為 90%。</p>
+    <div class="formula">
+        xpCost = <span class="result">ceil((費用值 + 耐久折舊值) × DS × xpMultiplier)</span>
+    </div>
+    <p>此機制防止短期借用高價值裝備（例如獄髓劍）後歸還嚴重損壞的副本來規避成本。</p>
+
+    <h2>提前還款懲罰</h2>
+    <p>如果距截止日期還有超過 3 天，提前還款會根據剩餘時間比例產生懲罰：</p>
+    <div class="formula">
+        懲罰 = <span class="result">0 if 剩餘天數 ≤ 3 else ceil(數量 × 基礎利率 × 剩餘天數 / 總天數)</span>
+    </div>
+    <p>最後 3 天免懲罰（這是門檻值，而非從公式中扣除）。你可以用<strong>經驗值</strong>代替物品支付懲罰：</p>
+    <div class="formula">
+        xpCost = <span class="result">ceil(DS × 懲罰物品數 × 0.5)</span>
+    </div>
+
+    <h2>借款展期</h2>
+    <p>你可以透過支付經驗值來延長借款截止日期。有三種展期選項：</p>
+    <table>
+        <tr><th>額外天數</th><th>利率倍率</th><th>XP 基礎</th></tr>
+        <tr><td>+3 天</td><td>×1.10</td><td>5</td></tr>
+        <tr><td>+7 天</td><td>×1.20</td><td>12</td></tr>
+        <tr><td>+14 天</td><td>×1.35</td><td>25</td></tr>
+    </table>
+    <div class="formula">
+        xpCost = <span class="result">ceil(DS × 0.05 × xpBase)</span>
+    </div>
+    <p>展期會依倍率增加每日利率。你可以多次展期。</p>
+
+    <h2>懲罰系統</h2>
+    <p>當你有活躍借款時，虛空主題的懲罰會根據你的<strong>總借款物品數量</strong>（所有借款的數量總和）自動啟動。懲罰不會等待截止日期——一旦超過門檻就會立即生效：</p>
+
+    <div class="penalty-legend">
+        <span class="pen-light">輕度</span>
+        <span class="pen-medium">中度</span>
+        <span class="pen-heavy">重度</span>
+    </div>
+
+    <table>
+        <tr><th>等級</th><th>數量門檻</th><th>效果</th></tr>
+        <tr>
+            <td>輕度<br><small>（虛空印記）</small></td>
+            <td>100 — 500</td>
+            <td>每 10 ticks 出現虛空傳送門粒子，清除所有增益效果</td>
+        </tr>
+        <tr>
+            <td>中度<br><small>（虛空重壓）</small></td>
+            <td>500 — 2000</td>
+            <td>緩速 I、挖掘疲勞 I，每個遊戲日（24000 ticks）隨機刪除一個物品欄欄位</td>
+        </tr>
+        <tr>
+            <td>重度<br><small>（虛空追獵）</small></td>
+            <td>≥ 2000</td>
+            <td>緩速 II、挖掘疲勞 III、虛弱 I、最大生命值強制降至 5 顆心，每 7 個遊戲日大量摧毀物品（5+ 欄位被刪除）</td>
+        </tr>
+    </table>
+
+    <p>一旦所有債務清償，懲罰會自動移除。即使在懲罰生效期間仍可正常還款。</p>
+
+    <h2>禁止 / 允許清單</h2>
+    <p>伺服器管理員可以使用物品標籤控制玩家可以借用的物品：</p>
+    <ul>
+        <li><strong>禁止清單</strong>（<code>#void_bank:denylisted</code>）——在此標籤中的物品完全無法借用</li>
+        <li><strong>允許清單</strong>（<code>#void_bank:allowlisted</code>）——如果存在，則只有在此標籤中的物品可以借用</li>
+    </ul>
+    <p>如果物品不在任一清單中，預設為允許。允許清單優先：同時在禁止清單和允許清單中的物品仍然可以借用。</p>
+    <p>預設的標籤檔案位於 <code>data/void_bank/tags/item/</code>。伺服器擁有者可以透過資料包覆蓋。</p>
+
+    <h2>生存模式偵測</h2>
+    <p>Void Bank 透過以下方式判斷物品在生存模式下是否能合法取得：內建已知物品清單（掉落物、戰利品、生物資源）以及對所有配方類型的配方輸出掃描。沒有已知生存來源的物品仍然可以借用，但會被標記，以防模組或資料包新增自訂取得途徑。</p>
+
+</main>
+
+<footer>
+    Void Bank · MIT 授權條款 · <a href="https://github.com/simbafs/voidbank">GitHub</a>
+</footer>
+
+</body>
+</html>

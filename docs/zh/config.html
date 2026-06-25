@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>設定 — Void Bank</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+<nav>
+    <a href="index.html" class="logo">Void Bank</a>
+    <div class="links">
+        <a href="features.html">功能特色</a>
+        <a href="config.html" class="active">設定</a>
+        <a href="download.html">下載</a>
+    </div>
+    <a href="../config.html" class="lang">EN</a>
+</nav>
+
+<main>
+    <h1>設定</h1>
+    <p>所有設定均為<strong>伺服器端</strong>設定（每個世界獨立），可透過遊戲內 Mods 選單 → Void Bank → Config 存取。管理員也可以直接編輯 <code>config/void_bank-server.toml</code>。</p>
+
+    <h2>經濟</h2>
+    <table>
+        <tr><th>選項</th><th>預設值</th><th>範圍</th><th>說明</th></tr>
+        <tr><td><code>baseRateThreshold2</code></td><td>10</td><td>1 – 10000</td><td>DS ≤ 此值 → 使用第 1 層級基礎利率</td></tr>
+        <tr><td><code>baseRateTier1</code></td><td>0.003</td><td>0.0 – 1.0</td><td>最便宜物品的每日線性利率（0.30%/日）</td></tr>
+        <tr><td><code>baseRateThreshold3</code></td><td>50</td><td>1 – 10000</td><td>DS ≤ 此值 → 使用第 2 層級基礎利率</td></tr>
+        <tr><td><code>baseRateTier2</code></td><td>0.0045</td><td>0.0 – 1.0</td><td>中階物品的每日線性利率（0.45%/日）</td></tr>
+        <tr><td><code>baseRateThreshold4</code></td><td>200</td><td>1 – 10000</td><td>DS ≤ 此值 → 使用第 3 層級基礎利率</td></tr>
+        <tr><td><code>baseRateTier3</code></td><td>0.007</td><td>0.0 – 1.0</td><td>昂貴物品的每日線性利率（0.70%/日）</td></tr>
+        <tr><td><code>baseRateTier4</code></td><td>0.01</td><td>0.0 – 1.0</td><td>最稀有物品的每日線性利率（1.00%/日）</td></tr>
+        <tr><td><code>rateDurationSlope</code></td><td>0.5</td><td>0.0 – 5.0</td><td>期限倍率：利率 × (1 + slope × (天數-1)/(最大天數-1))</td></tr>
+        <tr><td><code>serviceFeeTier1</code></td><td>0.06</td><td>0.0 – 10.0</td><td>第 1 層級借款的固定服務費</td></tr>
+        <tr><td><code>serviceFeeTier2</code></td><td>0.08</td><td>0.0 – 10.0</td><td>第 2 層級借款的固定服務費</td></tr>
+        <tr><td><code>serviceFeeTier3</code></td><td>0.10</td><td>0.0 – 10.0</td><td>第 3 層級借款的固定服務費</td></tr>
+        <tr><td><code>serviceFeeTier4</code></td><td>0.15</td><td>0.0 – 10.0</td><td>第 4 層級借款的固定服務費</td></tr>
+        <tr><td><code>interestCapTier1</code></td><td>0.50</td><td>0.0 – 10.0</td><td>第 1 層級借款的最大額外成本比率</td></tr>
+        <tr><td><code>interestCapTier2</code></td><td>0.75</td><td>0.0 – 10.0</td><td>第 2 層級借款的最大額外成本比率</td></tr>
+        <tr><td><code>interestCapTier3</code></td><td>1.00</td><td>0.0 – 10.0</td><td>第 3 層級借款的最大額外成本比率</td></tr>
+        <tr><td><code>interestCapTier4</code></td><td>1.50</td><td>0.0 – 10.0</td><td>第 4 層級借款的最大額外成本比率</td></tr>
+        <tr><td><code>durabilityReturnThreshold</code></td><td>0.90</td><td>0.0 – 1.0</td><td>耐久物品歸還時最低剩餘耐久度比率</td></tr>
+        <tr><td><code>durabilityDepreciationMultiplier</code></td><td>1.5</td><td>0.0 – 10.0</td><td>耐久度損耗的經驗值倍率</td></tr>
+        <tr><td><code>fractionalDebtXPMultiplier</code></td><td>1.0</td><td>0.0 – 100.0</td><td>XP 成本 = ceil(小數物品價值 × DS × 此值)</td></tr>
+        <tr><td><code>maxBorrowStacks</code></td><td>9</td><td>1 – 54</td><td>最大借款 = 物品堆疊數 × 此值</td></tr>
+        <tr><td><code>penaltyGraceDays</code></td><td>3</td><td>0 – 99</td><td>截止日前無提前還款懲罰的天數門檻</td></tr>
+        <tr><td><code>penaltyXPMultiplier</code></td><td>0.5</td><td>0.0 – 100.0</td><td>XP 成本 = ceil(DS × 懲罰物品數 × 此值)</td></tr>
+    </table>
+
+    <h2>展期</h2>
+    <table>
+        <tr><th>選項</th><th>預設值</th><th>範圍</th><th>說明</th></tr>
+        <tr><td><code>extensionOptions</code></td><td>[3,1.1,5, 7,1.2,12, 14,1.35,25]</td><td>—</td><td>[額外天數, 利率倍率, xpBase] 的三元組</td></tr>
+        <tr><td><code>extensionXPMult</code></td><td>0.05</td><td>0.0 – 1.0</td><td>XP 成本 = ceil(DS × 此值 × xpBase)</td></tr>
+        <tr><td><code>extensionMinXP</code></td><td>1</td><td>1 – 10000</td><td>任何展期的最低 XP 成本</td></tr>
+    </table>
+    <p>預設的 <code>extensionOptions</code> 清單定義了 3 個選項：<code>[+3 天, ×1.10 利率, 5 xpBase]</code>、<code>[+7 天, ×1.20 利率, 12 xpBase]</code>、<code>[+14 天, ×1.35 利率, 25 xpBase]</code>。</p>
+
+    <h2>難度評分</h2>
+    <table>
+        <tr><th>選項</th><th>預設值</th><th>範圍</th><th>說明</th></tr>
+        <tr><td><code>dsWood</code></td><td>1.0</td><td>0 – 1000</td><td>需要木鎬以上物品的 DS</td></tr>
+        <tr><td><code>dsStone</code></td><td>5.0</td><td>0 – 1000</td><td>需要石鎬以上物品的 DS</td></tr>
+        <tr><td><code>dsIron</code></td><td>15.0</td><td>0 – 1000</td><td>需要鐵鎬以上物品的 DS</td></tr>
+        <tr><td><code>dsDiamond</code></td><td>50.0</td><td>0 – 1000</td><td>需要鑽石鎬以上物品的 DS</td></tr>
+        <tr><td><code>dsNetherite</code></td><td>200.0</td><td>0 – 1000</td><td>需要獄髓鎬以上物品的 DS</td></tr>
+        <tr><td><code>dsSmeltCost</code></td><td>10.0</td><td>0 – 1000</td><td>熔煉/高爐加工的 DS</td></tr>
+        <tr><td><code>dsSmithCost</code></td><td>50.0</td><td>0 – 1000</td><td>鍛造台加工的 DS</td></tr>
+        <tr><td><code>dsCutCost</code></td><td>5.0</td><td>0 – 1000</td><td>切石機加工的 DS</td></tr>
+        <tr><td><code>dsCraftMult</code></td><td>2.0</td><td>0 – 100</td><td>合成成本 = (原料數 - 1) × 此值</td></tr>
+        <tr><td><code>dsDefault</code></td><td>20.0</td><td>0 – 1000</td><td>未知配方類型的預設 DS</td></tr>
+        <tr><td><code>dsCycle</code></td><td>50.0</td><td>0 – 1000</td><td>偵測到配方循環時的 DS 懲罰</td></tr>
+    </table>
+
+    <h2>懲罰</h2>
+    <table>
+        <tr><th>選項</th><th>預設值</th><th>範圍</th><th>說明</th></tr>
+        <tr><td><code>penLightThresh</code></td><td>100</td><td>1 – 100000</td><td>輕度懲罰的最低總債務物品數</td></tr>
+        <tr><td><code>penMediumThresh</code></td><td>500</td><td>1 – 100000</td><td>中度懲罰的最低總債務物品數</td></tr>
+        <tr><td><code>penHeavyThresh</code></td><td>2000</td><td>1 – 100000</td><td>重度懲罰的最低總債務物品數</td></tr>
+        <tr><td><code>penEffectDuration</code></td><td>200</td><td>20 – 72000</td><td>藥水效果持續時間（ticks，20 = 1 秒）</td></tr>
+        <tr><td><code>penDeleteInterval</code></td><td>24000</td><td>100 – 720000</td><td>中度懲罰：物品刪除間隔（ticks）</td></tr>
+        <tr><td><code>penDevastateInterval</code></td><td>168000</td><td>100 – 720000</td><td>重度懲罰：大量摧毀間隔（ticks）</td></tr>
+        <tr><td><code>penDevastateSlots</code></td><td>5</td><td>1 – 36</td><td>每次大量摧毀事件中刪除的欄位數</td></tr>
+        <tr><td><code>penMaxHealth</code></td><td>10.0</td><td>1.0 – 20.0</td><td>重度懲罰期間最大生命值強制設為此值（5 顆心）</td></tr>
+    </table>
+
+    <h2>限制</h2>
+    <table>
+        <tr><th>選項</th><th>預設值</th><th>範圍</th><th>說明</th></tr>
+        <tr><td><code>maxBorrowDays</code></td><td>99</td><td>1 – 365</td><td>最大借款天數（滑桿上限）</td></tr>
+        <tr><td><code>defaultBorrowDays</code></td><td>7</td><td>1 – 99</td><td>預設借款天數（滑桿初始位置）</td></tr>
+        <tr><td><code>minSearchChars</code></td><td>2</td><td>1 – 5</td><td>搜尋開始前需輸入的最小字元數</td></tr>
+    </table>
+</main>
+
+<footer>
+    Void Bank · MIT 授權條款 · <a href="https://github.com/simbafs/voidbank">GitHub</a>
+</footer>
+
+</body>
+</html>
