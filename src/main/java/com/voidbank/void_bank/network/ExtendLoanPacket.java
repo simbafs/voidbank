@@ -6,6 +6,7 @@ import com.voidbank.void_bank.bank.DifficultyScorer;
 import com.voidbank.void_bank.bank.InterestCalculator;
 import com.voidbank.void_bank.bank.LoanManager;
 import com.voidbank.void_bank.data.LoanRecord;
+import com.voidbank.void_bank.data.PlayerDebtData;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,10 +18,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/**
- * Packet sent from client to server to extend a loan.
- * optionIndex: 0=+3d, 1=+7d, 2=+14d
- */
 public record ExtendLoanPacket(int loanIndex, int optionIndex) implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<ExtendLoanPacket> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(VoidBank.MODID, "extend_loan"));
@@ -33,30 +30,22 @@ public record ExtendLoanPacket(int loanIndex, int optionIndex) implements Custom
             );
 
     @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
-    }
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
     public static void handle(ExtendLoanPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-
             var debtData = player.getData(ModAttachments.PLAYER_DEBT);
             if (packet.loanIndex < 0 || packet.loanIndex >= debtData.getLoans().size()) {
-                PacketDistributor.sendToPlayer(player,
-                        new ExtendResultPacket(false, "Invalid loan index."));
+                PacketDistributor.sendToPlayer(player, new ExtendResultPacket(false, "Invalid loan index."));
                 return;
             }
-
             LoanRecord loan = debtData.getLoans().get(packet.loanIndex);
             double[][] options = InterestCalculator.getExtensionOptions();
-
             if (packet.optionIndex < 0 || packet.optionIndex >= options.length) {
-                PacketDistributor.sendToPlayer(player,
-                        new ExtendResultPacket(false, "Invalid option."));
+                PacketDistributor.sendToPlayer(player, new ExtendResultPacket(false, "Invalid option."));
                 return;
             }
-
             double[] opt = options[packet.optionIndex];
             double extraDays = opt[0];
             double multiplier = opt[1];
@@ -66,13 +55,14 @@ public record ExtendLoanPacket(int loanIndex, int optionIndex) implements Custom
             double dsScore = DifficultyScorer.calculateDS(player.serverLevel(),
                     new ItemStack(BuiltInRegistries.ITEM.get(loan.getItemId())));
             int xpCost = InterestCalculator.getExtensionXPCost(dsScore, xpBase);
-
             var item = BuiltInRegistries.ITEM.get(loan.getItemId());
             String itemName = item != null ? item.getDescription().getString() : loan.getItemId().toString();
 
             boolean ok = LoanManager.extendLoan(player, debtData, packet.loanIndex, extraDays, newRate, xpCost);
-
             if (ok) {
+                debtData.addHistory(new PlayerDebtData.HistoryEntry(
+                        player.serverLevel().getGameTime(), PlayerDebtData.HistoryAction.EXTEND,
+                        loan.getItemId(), loan.getCount(), newRate, (int)extraDays, 0, false));
                 PacketDistributor.sendToPlayer(player,
                         new ExtendResultPacket(true,
                                 String.format("Extended %s +%.0fd, rate %.0f%% (cost %d XP)",
@@ -83,7 +73,6 @@ public record ExtendLoanPacket(int loanIndex, int optionIndex) implements Custom
                         new ExtendResultPacket(false,
                                 String.format("Need %d XP for %s, have %d", xpCost, itemName, playerXP)));
             }
-
             SyncPlayerDebtPacket.syncToPlayer(player);
         });
     }

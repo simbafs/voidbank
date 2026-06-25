@@ -57,7 +57,7 @@ public record AllDebtsDataPacket(List<PlayerDebtSnapshot> snapshots) implements 
                             loan.getItemId(),
                             loan.getCount(),
                             loan.getDailyRate(),
-                            loan.getPlan().name(),
+                            String.valueOf((int)loan.getOriginalDeadlineDays()) + "d",
                             loan.getDaysElapsed(gameTime),
                             loan.getDeadlineDays()
                     ));

@@ -1,6 +1,7 @@
 package com.voidbank.void_bank.bank;
 
 import com.voidbank.void_bank.VoidBank;
+import com.voidbank.void_bank.data.VoidBankConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
@@ -23,23 +24,23 @@ public class DifficultyScorer {
     private static final org.slf4j.Logger LOG = VoidBank.LOGGER;
     private static final Map<ResourceLocation, Double> scoreCache = new ConcurrentHashMap<>();
 
-    private static final Map<TagKey<Block>, Double> MINING_LEVEL_SCORES = new LinkedHashMap<>();
-
-    static {
-        MINING_LEVEL_SCORES.put(BlockTags.INCORRECT_FOR_WOODEN_TOOL, 1.0);
-        MINING_LEVEL_SCORES.put(BlockTags.INCORRECT_FOR_STONE_TOOL, 5.0);
-        MINING_LEVEL_SCORES.put(BlockTags.INCORRECT_FOR_IRON_TOOL, 15.0);
-        MINING_LEVEL_SCORES.put(BlockTags.INCORRECT_FOR_DIAMOND_TOOL, 50.0);
-        MINING_LEVEL_SCORES.put(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 200.0);
+    private static Double miningScore(TagKey<Block> tag) {
+        var c = VoidBankConfig.INSTANCE;
+        if (tag == BlockTags.INCORRECT_FOR_WOODEN_TOOL) return c.dsWood.get();
+        if (tag == BlockTags.INCORRECT_FOR_STONE_TOOL) return c.dsStone.get();
+        if (tag == BlockTags.INCORRECT_FOR_IRON_TOOL) return c.dsIron.get();
+        if (tag == BlockTags.INCORRECT_FOR_DIAMOND_TOOL) return c.dsDiamond.get();
+        if (tag == BlockTags.INCORRECT_FOR_NETHERITE_TOOL) return c.dsNetherite.get();
+        return null;
     }
 
-    private static final Map<Class<?>, Double> PROCESSING_COSTS = new HashMap<>();
-    static {
-        PROCESSING_COSTS.put(SmeltingRecipe.class, 10.0);
-        PROCESSING_COSTS.put(BlastingRecipe.class, 10.0);
-        PROCESSING_COSTS.put(SmithingTransformRecipe.class, 50.0);
-        PROCESSING_COSTS.put(SmithingTrimRecipe.class, 50.0);
-        PROCESSING_COSTS.put(StonecutterRecipe.class, 5.0);
+    private static double processingCost(Recipe<?> recipe) {
+        var c = VoidBankConfig.INSTANCE;
+        if (recipe instanceof SmeltingRecipe || recipe instanceof BlastingRecipe) return c.dsSmeltCost.get();
+        if (recipe instanceof SmithingTransformRecipe || recipe instanceof SmithingTrimRecipe) return c.dsSmithCost.get();
+        if (recipe instanceof StonecutterRecipe) return c.dsCutCost.get();
+        if (recipe instanceof CraftingRecipe) return Math.max(0, (recipe.getIngredients().size() - 1) * c.dsCraftMult.get());
+        return c.dsDefault.get();
     }
 
     public static double calculateDS(Level level, ItemStack stack) {
@@ -71,7 +72,7 @@ public class DifficultyScorer {
 
         if (visiting.contains(itemId)) {
             LOG.debug("[DS] cycle detected at: {}", itemId);
-            return 50.0;
+            return VoidBankConfig.INSTANCE.dsCycle.get();
         }
 
         visiting.add(itemId);
@@ -100,9 +101,12 @@ public class DifficultyScorer {
         BlockState state = block.defaultBlockState();
         double baseScore = 1.0;
 
-        for (Map.Entry<TagKey<Block>, Double> entry : MINING_LEVEL_SCORES.entrySet()) {
-            if (state.is(entry.getKey())) {
-                baseScore = entry.getValue();
+        for (TagKey<Block> tag : List.of(BlockTags.INCORRECT_FOR_WOODEN_TOOL,
+                BlockTags.INCORRECT_FOR_STONE_TOOL, BlockTags.INCORRECT_FOR_IRON_TOOL,
+                BlockTags.INCORRECT_FOR_DIAMOND_TOOL, BlockTags.INCORRECT_FOR_NETHERITE_TOOL)) {
+            if (state.is(tag)) {
+                Double s = miningScore(tag);
+                if (s != null) baseScore = s;
             }
         }
 
@@ -130,23 +134,11 @@ public class DifficultyScorer {
             }
         }
 
-        double processingCost = getProcessingCost(recipe);
+        double processingCost = processingCost(recipe);
         double outputCount = recipe.getResultItem(level.registryAccess()).getCount();
         double perItemCost = (ingredientScore + processingCost) / Math.max(1, outputCount);
 
         return perItemCost;
-    }
-
-    private static double getProcessingCost(Recipe<?> recipe) {
-        for (Map.Entry<Class<?>, Double> entry : PROCESSING_COSTS.entrySet()) {
-            if (entry.getKey().isInstance(recipe)) {
-                return entry.getValue();
-            }
-        }
-        if (recipe instanceof CraftingRecipe) {
-            return Math.max(0, (recipe.getIngredients().size() - 1) * 2.0);
-        }
-        return 20.0;
     }
 
     private static RecipeHolder<?> findBestRecipe(Level level, ItemStack stack) {
