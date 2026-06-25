@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Void Bank — NeoForge Mod</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsTAAALEwEAmpwYAAABEUlEQVR4nO2WsQ3CMBBF/xEYgYIRaIgYgYIRKBiBERiBEQgdIyA6BqBCQnR0CJ0TS0hs+cu+I52kKPnJ9v3O50tAKX9bLrAcyCkfxMBZAIz4AShgD+gAEHAUngBFZx8oBXfA2XOM2tHHLg8Mx88CI42tIcuAYO+d59OoR3z9W05ZAGbOzLPtBBjjX0QnkpVbQkn3Q0b0biUAW0CuXFYss8INQDvRer0G1AYAI+o8f68POIG4rBhuAXWnTxnMwlB26qVTwZ3EoXTTrQmhBkMFsA2QH0sY5wMC2CEigAUuOieY+/sNAA28B4zrQQfAgBswh6McoATcAeXo8bhBmc9nShqQ3vfN9/wF5YFUAEU1fjEAAAAASUVORK5CYII=">
+</head>
+<body>
+
+<nav>
+    <a href="index.html" class="logo">Void Bank</a>
+    <div class="links">
+        <a href="features.html">Features</a>
+        <a href="config.html">Config</a>
+        <a href="download.html">Download</a>
+    </div>
+</nav>
+
+<main>
+    <div class="hero">
+        <h1>Void Bank</h1>
+        <p>An in-game banking system for NeoForge 1.21.1, styled after the Create mod. Borrow any item — at a price.</p>
+        <p style="margin-top:1rem">
+            <a href="download.html" class="btn">Download v1.9.0</a>
+        </p>
+    </div>
+
+    <h2>Overview</h2>
+    <p>Void Bank adds a <strong>Void Bank Ledger</strong> item to Minecraft. Right-click it to open a banking interface where you can borrow, repay, and extend loans on any item in the game.</p>
+    <p>Every item has a <strong>Difficulty Score (DS)</strong> that reflects how hard it is to obtain in survival. Higher DS items have higher service fees and daily rates. Borrowing is always instant, but the linear rent keeps ticking.</p>
+    <p>Damageable gear must be returned above the durability threshold, with fractional fees and durability depreciation paid as XP.</p>
+    <p>If you fail to repay on time, the <strong>void itself</strong> comes to collect. Penalties escalate from void particles through inventory destruction to permanent health reduction.</p>
+
+    <h2>Quick Start</h2>
+    <div class="card">
+        <h3>Craft the Ledger</h3>
+        <p>Place 4 iron ingots and 1 book in a crafting table in a ledger shape:</p>
+        <pre><code>I I
+ B
+I I</code></pre>
+        <p><strong>I</strong> = Iron Ingot, <strong>B</strong> = Book</p>
+    </div>
+
+    <div class="card">
+        <h3>Open the Bank</h3>
+        <p>Right-click the Void Bank Ledger in your hand. The banking interface opens with four tabs:</p>
+        <ul>
+            <li><strong>My Debts</strong> — view and manage your active loans</li>
+            <li><strong>Borrow</strong> — search items, analyze difficulty, borrow</li>
+            <li><strong>History</strong> — transaction log</li>
+            <li><strong>Debug</strong> — all online players' debt summaries (OP only)</li>
+        </ul>
+    </div>
+</main>
+
+<footer>
+    Void Bank · MIT License · <a href="https://github.com/simbafs/voidbank">GitHub</a>
+</footer>
+
+</body>
+</html>

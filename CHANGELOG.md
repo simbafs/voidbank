@@ -1,5 +1,126 @@
 # Changelog
 
+## Unreleased
+### Changed
+- Reworked loan cost from duration-scaled daily compound interest to linear `serviceFee + dailyRate * elapsedDays` cost with tier caps.
+- Updated default rates to 0.30%/0.45%/0.70%/1.00% per day and service fees to 6%/8%/10%/15% by DS tier.
+- Reduced extension rate multipliers to x1.10, x1.20, and x1.35 so extension pressure comes mostly from XP cost instead of runaway interest.
+
+### Added
+- Durable item repayment safeguards: damageable items must be returned above the durability threshold, while fractional fees and durability depreciation are paid with XP.
+- New economy config options for service fees, cost caps, durability return threshold, durability depreciation, and fractional debt XP conversion.
+
+## [1.9.0] - 2026-06-25
+### Added
+- **Void Bank Ledger** item: right-click to open the banking interface
+  - Crafted with 4 iron ingots + 1 book in a ledger shape
+  - Has enchantment glint (`isFoil()`) for visual distinction
+  - Custom 16×16 brass/brown ledger book texture
+  - `ModItems.java` with `DeferredRegister.Items`
+- `docs/` site for GitHub Pages (voidbank.simbafs.cc): features, config reference, download
+- `README.md`, updated `AGENTS.md`
+
+### Removed
+- B-key binding to open Void Bank UI (replaced by item right-click)
+- `ClientEventHandler` key-mapping and client-tick logic
+
+## [1.8.5] - 2026-06-25
+### Changed
+- **Full UI restyle** to authentic Create Mod industrial aesthetic (brass/copper/andesite palette)
+  - Background: dark warm charcoal with raised outer border (replaces blue-purple gradient)
+  - Title bar: brass-colored text with brass accent underline
+  - Tabs: mechanical raised panels for active tab, flat tabs for inactive
+  - Search box area: inset panel (groove) styling
+  - Item list: inventory-slot borders around each result icon
+  - Debt rows: mechanical ledger rows with raised panel per entry and item-slot icons
+  - Extension overlay: raised dialog with brass header bar
+  - Confirm dialog: semi-transparent backdrop with raised panel and brass header
+  - Status bar: groove divider above messages
+- `CreateColors.java`: palette fully replaced — warm charcoal → brass, copper, andesite tones
+- `CreateWidgets.java`: added `drawInsetPanel`, `drawItemSlot`, `drawHeaderBar`, `drawGrooveDivider`
+- `en_us.json` & `zh_tw.json`: removed non-Minecraft glyphs (✦ ✕ ✓ ✗ ⚠ → ASCII)
+
+## [1.6.0] - 2026-06-24
+### Added
+- Early repayment penalty system
+  - Penalty formula: `ceil(count × baseRate × remainingDays / totalDays)`, 0 if ≤3 days left
+  - Can pay penalty with items OR experience (XP = `ceil(DS × penalty × 0.5)`)
+  - Borrow confirm shows max possible penalty up front
+  - Debt rows show current penalty cost in items and XP
+  - Repay confirm dialog: triple-button layout [Pay items] [Pay + XP] [Cancel]
+
+### Changed
+- `LoanRecord`: added `penaltyBase` field (locked at borrow time), `getPenaltyItems()`
+- `RepayLoanPacket`: added `boolean payPenaltyWithXP`
+- `LoanManager.repayLoan()`: handles XP-based penalty payment
+- `DebtSnapshot`: added `penaltyBase` for sync
+
+## [1.5.0] - 2026-06-24
+### Added
+- Second slider for borrow duration (1-99 days)
+- Dynamic interest rate: `baseRate × (0.3 + 2.2 × (days-1)/98)`, clamped to [0.5%, 50%]
+- Single Borrow button replacing three plan buttons
+
+### Removed
+- `LoanPlan` enum — replaced by `int borrowDays` throughout the codebase
+- Three fixed loan plans (Short/Medium/Long)
+
+### Changed
+- Interest rate now: longer terms = higher rates (inverted from previous)
+- `BorrowItemPacket`: `String loanPlan` → `int days`
+- `LoanManager.createLoan()`: takes `int days` instead of `LoanPlan`
+
+## [1.4.2] - 2026-06-24
+
+## [1.2.0] - 2026-06-24
+### Added
+- Complete Create-mod-inspired visual theme via `CreateColors` palette and `CreateWidgets` helpers
+- Draggable slider for quantity selection with hover state and click-to-jump
+- Shift+scroll on slider area for quick quantity adjustment (Create ScrollInput pattern)
+- Card-style alternating row backgrounds for debt entries
+- Gradient scroll fade indicators at top/bottom of scrollable regions
+- Themed status bar with ✓/✗ icons for success/error messages
+- Title bar with Create-blue accent and diamond icon
+
+### Changed
+- **Full visual overhaul** to match Create mod aesthetic:
+  - Window background: layered blue-dark gradient fills (0xFF1A1D2E / 0xFF252840)
+  - Active tab: blue accent underline highlight
+  - Search box: bordered with themed dark panel background
+  - Item list: selected/hovered states use Create widget color couples (BTN_ACTIVE / BTN_HOVER)
+  - Debt rows: card-style with COLOR_CARD/COLOR_CARD_ALT alternating backgrounds
+  - Extension overlay: CreateWidgets.drawPanel() with themed header
+  - Plan buttons: standard buttons with themed colors
+  - All text: Create blue-grey palette (TEXT_PRIMARY 0x575F7A, TEXT_ACCENT 0x5391E1, etc.)
+- Slider replaces [-]/[+] buttons for quantity selection
+  - Click anywhere on track to jump to position
+  - Drag knob to adjust
+  - Shift+scroll for ±10 steps
+  - Visual fill bar with knob indicator
+
+## [1.1.0] - 2026-06-24
+### Added
+- `SmoothScroller` utility class for animated scroll transitions (inspired by Create's LerpedFloat/Chaser)
+- `OverlayWidget` container with Z-offset rendering (inspired by Create's ScreenOverlay)
+- Scissor clipping (`enableScissor`) for scrollable content areas
+- Gradient fade indicators at top/bottom of scroll regions showing more content exists
+- Enter key on search box selects first result
+
+### Changed
+- **Complete GUI rewrite** following Create mod patterns:
+  - Smooth animated scrolling via `SmoothScroller` + partial-tick interpolation
+  - Extension overlay uses `OverlayWidget` at Z=200 (guaranteed on top of all widgets)
+  - `render()` flow: `super.render()` → background → content(scissor+scroll) → status bar
+  - `keyPressed()` always forwards to focused EditBox (Create pattern), Enter selects first result
+  - `mouseClicked()` auto-defocuses EditBox on click-away (Create pattern)
+  - EditBox: bordered=false, white text color, clean inline style
+
+### Fixed
+- Extension overlay no longer hidden behind widgets (Z-offset rendering)
+- Borrow tab scrolling now smoothly animated instead of instant jumps
+- Debt tab scrolling now smoothly animated
+- Search box focus preserved correctly after rebuilds
+
 ## [1.0.15] - 2026-06-24
 ### Fixed
 - Extension overlay now fully opaque with backdrop covering entire content area

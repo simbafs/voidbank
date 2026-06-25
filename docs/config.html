@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuration — Void Bank</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav>
+    <a href="index.html" class="logo">Void Bank</a>
+    <div class="links">
+        <a href="features.html">Features</a>
+        <a href="config.html" class="active">Config</a>
+        <a href="download.html">Download</a>
+    </div>
+</nav>
+
+<main>
+    <h1>Configuration</h1>
+    <p>All settings are <strong>server-side</strong> config (per-world) accessible via the in-game Mods menu → Void Bank → Config. Admins can also edit <code>config/void_bank-server.toml</code> directly.</p>
+
+    <h2>Economy</h2>
+    <table>
+        <tr><th>Option</th><th>Default</th><th>Range</th><th>Description</th></tr>
+        <tr><td><code>baseRateThreshold2</code></td><td>10</td><td>1 – 10000</td><td>DS ≤ this → Tier 1 base rate</td></tr>
+        <tr><td><code>baseRateTier1</code></td><td>0.003</td><td>0.0 – 1.0</td><td>Daily linear rate for cheapest items (0.30%/day)</td></tr>
+        <tr><td><code>baseRateThreshold3</code></td><td>50</td><td>1 – 10000</td><td>DS ≤ this → Tier 2 base rate</td></tr>
+        <tr><td><code>baseRateTier2</code></td><td>0.0045</td><td>0.0 – 1.0</td><td>Daily linear rate for mid-tier items (0.45%/day)</td></tr>
+        <tr><td><code>baseRateThreshold4</code></td><td>200</td><td>1 – 10000</td><td>DS ≤ this → Tier 3 base rate</td></tr>
+        <tr><td><code>baseRateTier3</code></td><td>0.007</td><td>0.0 – 1.0</td><td>Daily linear rate for expensive items (0.70%/day)</td></tr>
+        <tr><td><code>baseRateTier4</code></td><td>0.01</td><td>0.0 – 1.0</td><td>Daily linear rate for rarest items (1.00%/day)</td></tr>
+        <tr><td><code>serviceFeeTier1</code></td><td>0.06</td><td>0.0 – 10.0</td><td>Flat fee for tier 1 loans</td></tr>
+        <tr><td><code>serviceFeeTier2</code></td><td>0.08</td><td>0.0 – 10.0</td><td>Flat fee for tier 2 loans</td></tr>
+        <tr><td><code>serviceFeeTier3</code></td><td>0.10</td><td>0.0 – 10.0</td><td>Flat fee for tier 3 loans</td></tr>
+        <tr><td><code>serviceFeeTier4</code></td><td>0.15</td><td>0.0 – 10.0</td><td>Flat fee for tier 4 loans</td></tr>
+        <tr><td><code>interestCapTier1</code></td><td>0.50</td><td>0.0 – 10.0</td><td>Max extra cost ratio for tier 1 loans</td></tr>
+        <tr><td><code>interestCapTier2</code></td><td>0.75</td><td>0.0 – 10.0</td><td>Max extra cost ratio for tier 2 loans</td></tr>
+        <tr><td><code>interestCapTier3</code></td><td>1.00</td><td>0.0 – 10.0</td><td>Max extra cost ratio for tier 3 loans</td></tr>
+        <tr><td><code>interestCapTier4</code></td><td>1.50</td><td>0.0 – 10.0</td><td>Max extra cost ratio for tier 4 loans</td></tr>
+        <tr><td><code>durabilityReturnThreshold</code></td><td>0.90</td><td>0.0 – 1.0</td><td>Minimum remaining durability ratio for durable item returns</td></tr>
+        <tr><td><code>durabilityDepreciationMultiplier</code></td><td>1.5</td><td>0.0 – 10.0</td><td>XP multiplier for durability loss</td></tr>
+        <tr><td><code>fractionalDebtXPMultiplier</code></td><td>1.0</td><td>0.0 – 100.0</td><td>XP cost = ceil(fractional item value × DS × this)</td></tr>
+        <tr><td><code>maxBorrowStacks</code></td><td>9</td><td>1 – 54</td><td>Max borrow = item stack size × this</td></tr>
+        <tr><td><code>penaltyGraceDays</code></td><td>3</td><td>0 – 99</td><td>Days before deadline with no early repay penalty</td></tr>
+        <tr><td><code>penaltyXPMultiplier</code></td><td>0.5</td><td>0.0 – 100.0</td><td>XP cost = ceil(DS × penaltyItems × this)</td></tr>
+    </table>
+
+    <h2>Extension</h2>
+    <table>
+        <tr><th>Option</th><th>Default</th><th>Range</th><th>Description</th></tr>
+        <tr><td><code>extensionOptions</code></td><td>[3,1.1,5, 7,1.2,12, 14,1.35,25]</td><td>—</td><td>Triplets of [extraDays, rateMultiplier, xpBase]</td></tr>
+        <tr><td><code>extensionXPMult</code></td><td>0.05</td><td>0.0 – 1.0</td><td>XP cost = ceil(DS × this × xpBase)</td></tr>
+        <tr><td><code>extensionMinXP</code></td><td>1</td><td>1 – 10000</td><td>Minimum XP cost for any extension</td></tr>
+    </table>
+    <p>The default <code>extensionOptions</code> list defines 3 options: <code>[+3d, ×1.10 rate, 5 xpBase]</code>, <code>[+7d, ×1.20 rate, 12 xpBase]</code>, <code>[+14d, ×1.35 rate, 25 xpBase]</code>.</p>
+
+    <h2>Difficulty Scoring</h2>
+    <table>
+        <tr><th>Option</th><th>Default</th><th>Range</th><th>Description</th></tr>
+        <tr><td><code>dsWood</code></td><td>1.0</td><td>0 – 1000</td><td>DS for items needing wood pickaxe</td></tr>
+        <tr><td><code>dsStone</code></td><td>5.0</td><td>0 – 1000</td><td>DS for items needing stone pickaxe</td></tr>
+        <tr><td><code>dsIron</code></td><td>15.0</td><td>0 – 1000</td><td>DS for items needing iron pickaxe</td></tr>
+        <tr><td><code>dsDiamond</code></td><td>50.0</td><td>0 – 1000</td><td>DS for items needing diamond pickaxe</td></tr>
+        <tr><td><code>dsNetherite</code></td><td>200.0</td><td>0 – 1000</td><td>DS for items needing netherite pickaxe</td></tr>
+        <tr><td><code>dsSmeltCost</code></td><td>10.0</td><td>0 – 1000</td><td>DS for smelting/blasting</td></tr>
+        <tr><td><code>dsSmithCost</code></td><td>50.0</td><td>0 – 1000</td><td>DS for smithing table processing</td></tr>
+        <tr><td><code>dsCutCost</code></td><td>5.0</td><td>0 – 1000</td><td>DS for stonecutter processing</td></tr>
+        <tr><td><code>dsCraftMult</code></td><td>2.0</td><td>0 – 100</td><td>Craft cost = (ingredients - 1) × this</td></tr>
+        <tr><td><code>dsDefault</code></td><td>20.0</td><td>0 – 1000</td><td>Default DS for unknown recipe types</td></tr>
+        <tr><td><code>dsCycle</code></td><td>50.0</td><td>0 – 1000</td><td>DS penalty when recipe cycle detected</td></tr>
+    </table>
+
+    <h2>Penalties</h2>
+    <table>
+        <tr><th>Option</th><th>Default</th><th>Range</th><th>Description</th></tr>
+        <tr><td><code>penLightThresh</code></td><td>100</td><td>1 – 100000</td><td>Min total DS debt for light penalty</td></tr>
+        <tr><td><code>penMediumThresh</code></td><td>500</td><td>1 – 100000</td><td>Min total DS debt for medium penalty</td></tr>
+        <tr><td><code>penHeavyThresh</code></td><td>2000</td><td>1 – 100000</td><td>Min total DS debt for heavy penalty</td></tr>
+        <tr><td><code>penEffectDuration</code></td><td>200</td><td>20 – 72000</td><td>Potion effect duration in ticks (20 = 1s)</td></tr>
+        <tr><td><code>penDeleteInterval</code></td><td>24000</td><td>100 – 720000</td><td>Medium penalty: item deletion interval (ticks)</td></tr>
+        <tr><td><code>penDevastateInterval</code></td><td>168000</td><td>100 – 720000</td><td>Heavy penalty: mass destroy interval (ticks)</td></tr>
+        <tr><td><code>penDevastateSlots</code></td><td>5</td><td>1 – 36</td><td>Slots destroyed per mass event</td></tr>
+        <tr><td><code>penMaxHealth</code></td><td>10.0</td><td>1.0 – 20.0</td><td>Max HP forced to this value during heavy penalty (5 hearts)</td></tr>
+    </table>
+
+    <h2>Limits</h2>
+    <table>
+        <tr><th>Option</th><th>Default</th><th>Range</th><th>Description</th></tr>
+        <tr><td><code>maxBorrowDays</code></td><td>99</td><td>1 – 365</td><td>Max borrow duration (slider upper bound)</td></tr>
+        <tr><td><code>defaultBorrowDays</code></td><td>7</td><td>1 – 99</td><td>Default borrow duration (slider start)</td></tr>
+        <tr><td><code>minSearchChars</code></td><td>2</td><td>1 – 5</td><td>Min characters typed before search activates</td></tr>
+    </table>
+</main>
+
+<footer>
+    Void Bank · MIT License · <a href="https://github.com/simbafs/voidbank">GitHub</a>
+</footer>
+
+</body>
+</html>

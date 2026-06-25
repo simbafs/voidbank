@@ -1,85 +1,75 @@
 package com.voidbank.void_bank.bank;
 
-import com.voidbank.void_bank.data.LoanRecord;
+import com.voidbank.void_bank.data.VoidBankConfig;
 
 public class InterestCalculator {
 
-    public static int calculateTotalDue(LoanRecord loan, long currentGameTime) {
-        double days = (currentGameTime - loan.getBorrowGameTime()) / 24000.0;
-        return (int) Math.ceil(loan.getCount() * Math.pow(1.0 + loan.getDailyRate(), days));
+    public static double getBaseRate(double dsScore) {
+        var c = VoidBankConfig.INSTANCE;
+        if (dsScore <= c.baseRateThreshold2.get()) return c.baseRateTier1.get();
+        if (dsScore <= c.baseRateThreshold3.get()) return c.baseRateTier2.get();
+        if (dsScore <= c.baseRateThreshold4.get()) return c.baseRateTier3.get();
+        return c.baseRateTier4.get();
     }
 
-    public static double getDeadlineDays(LoanRecord.LoanPlan plan) {
-        return switch (plan) {
-            case SHORT_TERM -> 3.0;
-            case MEDIUM_TERM -> 7.0;
-            case LONG_TERM -> 14.0;
-        };
+    public static double calculateRate(double baseRate, int days) {
+        // Previous behavior increased the daily rate with the chosen duration and then compounded it in
+        // LoanRecord, which made long loans explode. New behavior keeps a transparent per-day linear rate;
+        // the duration cost is applied as fee + dailyRate * elapsedDays when calculating repayment.
+        return baseRate;
     }
 
-    public static double[] getLoanRates(double dsScore) {
-        double baseRate;
-        if (dsScore <= 10) {
-            baseRate = 0.02;
-        } else if (dsScore <= 50) {
-            baseRate = 0.05;
-        } else if (dsScore <= 200) {
-            baseRate = 0.10;
-        } else {
-            baseRate = 0.20;
-        }
-
-        double shortRate = baseRate * 2.0;
-        double mediumRate = baseRate;
-        double longRate = baseRate * 0.6;
-
-        return new double[]{shortRate, mediumRate, longRate};
+    public static double getServiceFee(double baseRate) {
+        var c = VoidBankConfig.INSTANCE;
+        if (baseRate <= c.baseRateTier1.get()) return c.serviceFeeTier1.get();
+        if (baseRate <= c.baseRateTier2.get()) return c.serviceFeeTier2.get();
+        if (baseRate <= c.baseRateTier3.get()) return c.serviceFeeTier3.get();
+        return c.serviceFeeTier4.get();
     }
 
-    /** 9 stacks of the item, independent of DS. DS only affects rate. */
+    public static double getCostCap(double baseRate) {
+        var c = VoidBankConfig.INSTANCE;
+        if (baseRate <= c.baseRateTier1.get()) return c.interestCapTier1.get();
+        if (baseRate <= c.baseRateTier2.get()) return c.interestCapTier2.get();
+        if (baseRate <= c.baseRateTier3.get()) return c.interestCapTier3.get();
+        return c.interestCapTier4.get();
+    }
+
+    public static double calculateExtraCostRatio(double baseRate, double dailyRate, double daysElapsed) {
+        // Previous behavior charged pure compound interest. New behavior charges a flat service fee plus
+        // linear daily rent, then clamps the total extra cost so very old debts stay repayable.
+        double raw = getServiceFee(baseRate) + dailyRate * Math.max(0, daysElapsed);
+        return Math.min(getCostCap(baseRate), raw);
+    }
+
     public static int[] getMaxBorrowAmounts(int maxStackSize) {
-        int max = maxStackSize * 9;
+        int max = maxStackSize * VoidBankConfig.INSTANCE.maxBorrowStacks.get();
         return new int[]{max, max, max};
     }
 
-    /**
-     * Extension options: {extraDays, rateMultiplier, xpCostFactor}
-     * Returns array of [option0, option1, option2] where each is {days, multiplier, xpBase}
-     */
+    public static int getPenaltyXP(double dsScore, int penaltyItems) {
+        return (int) Math.ceil(dsScore * penaltyItems * VoidBankConfig.INSTANCE.penaltyXPMultiplier.get());
+    }
+
     public static double[][] getExtensionOptions() {
-        return new double[][]{
-                {3.0, 1.5, 5.0},   // +3d, rate ×1.5, 5 XP base
-                {7.0, 2.0, 12.0},  // +7d, rate ×2.0, 12 XP base
-                {14.0, 2.5, 25.0}, // +14d, rate ×2.5, 25 XP base
-        };
+        var list = VoidBankConfig.INSTANCE.extensionOptions.get();
+        int count = list.size() / 3;
+        double[][] opts = new double[count][3];
+        for (int i = 0; i < count; i++) {
+            opts[i][0] = list.get(i * 3);
+            opts[i][1] = list.get(i * 3 + 1);
+            opts[i][2] = list.get(i * 3 + 2);
+        }
+        return opts;
     }
 
     public static int getExtensionXPCost(double dsScore, double xpBase) {
-        return (int) Math.max(1, dsScore * 0.05 * xpBase);
+        var c = VoidBankConfig.INSTANCE;
+        return (int) Math.max(c.extensionMinXP.get(), dsScore * c.extensionXPMult.get() * xpBase);
     }
 
-    public static int getSubstituteCost(int totalDue, ItemValue itemValue) {
-        double premiumRate = 2.0;
-        return (int) Math.ceil(totalDue * premiumRate / getItemValueScore(itemValue));
-    }
-
-    public enum ItemValue {
-        EMERALD_BLOCK(50),
-        DIAMOND_BLOCK(200),
-        NETHER_STAR(500);
-
-        private final int value;
-
-        ItemValue(int value) {
-            this.value = value;
-        }
-
-        public int getValue() {
-            return value;
-        }
-    }
-
-    public static int getItemValueScore(ItemValue itemValue) {
-        return itemValue.getValue();
+    public static int getFractionalDebtXP(double dsScore, double fractionalValue) {
+        return (int) Math.ceil(Math.max(0, fractionalValue) * dsScore
+                * VoidBankConfig.INSTANCE.fractionalDebtXPMultiplier.get());
     }
 }
